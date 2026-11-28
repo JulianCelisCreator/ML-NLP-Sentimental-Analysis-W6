@@ -1,0 +1,122 @@
+{
+  "n_patients": {
+    "train": 1025602,
+    "validate": 132448,
+    "test": 134529
+  },
+  "consistency": {
+    "initial evidence is in the evidence list": 1.0,
+    "initial evidence is binary": 1.0,
+    "differential probabilities sum to 1 (+-1e-3)": 1.0,
+    "differential sorted by decreasing probability": 1.0,
+    "differential is non-empty": 1.0,
+    "ground truth appears in the differential": 1.0,
+    "ground truth is top-1 of the differential": 0.736
+  },
+  "default_value_tokens_share": 0.9716,
+  "duplicates": {
+    "dup_rows": 0.0309,
+    "dup_profiles": 0.0309,
+    "label_conflict_share": 0.0,
+    "profile_majority_ceiling": 1.0,
+    "profile_leak_into_train": {
+      "validate": 0.0338,
+      "test": 0.0364
+    }
+  },
+  "target": {
+    "imbalance_ratio": 246.62,
+    "normalised_entropy": 0.9586,
+    "classes_covering_50pct": 16,
+    "most_frequent": "URTI",
+    "rarest": "Bronchiolitis"
+  },
+  "age": {
+    "mean": 39.71,
+    "median": 39.0,
+    "std": 22.72,
+    "min": 0,
+    "max": 109,
+    "skew": 0.291
+  },
+  "sex_share": {
+    "F": 0.5146,
+    "M": 0.4854
+  },
+  "differential": {
+    "mean_len": 9.18,
+    "gt_top1_share": 0.7368,
+    "gt_top3_share": 0.9287,
+    "gt_absent_share": 0.0
+  },
+  "age_x_pathology_eps2": 0.0458,
+  "sex_x_pathology_cramers_v": 0.0255,
+  "evidence_mi_top5": {
+    "E_54": 0.762,
+    "E_57": 0.762,
+    "E_56": 0.762,
+    "E_55": 0.762,
+    "E_58": 0.762
+  },
+  "pathology_entropy_bits": 5.382,
+  "initial_evidence": {
+    "cond_entropy_bits": 2.706,
+    "majority_acc": 0.3751
+  },
+  "ddx_top1_accuracy": 0.7368,
+  "evidence_matrix": {
+    "tokens": 515,
+    "density": 0.03823,
+    "svd_k80": 94,
+    "svd_k90": null
+  },
+  "most_similar_pairs": [
+    "Acute rhinosinusitis <> Chronic rhinosinusitis (0.979)",
+    "Stable angina <> Unstable angina (0.953)",
+    "Acute laryngitis <> Viral pharyngitis (0.844)",
+    "Possible NSTEMI / STEMI <> Unstable angina (0.821)",
+    "Possible NSTEMI / STEMI <> Stable angina (0.811)"
+  ],
+  "probes": {
+    "demographics only": {
+      "accuracy": 0.0668,
+      "macro_F1": 0.0047
+    },
+    "initial evidence only": {
+      "accuracy": 0.3659,
+      "macro_F1": 0.3426
+    },
+    "all evidences": {
+      "accuracy": 0.9969,
+      "macro_F1": 0.9962
+    },
+    "evidences + demographics": {
+      "accuracy": 0.997,
+      "macro_F1": 0.9966
+    }
+  },
+  "subgroup_accuracy_probe": {
+    "sex=F": 0.9971,
+    "sex=M": 0.997,
+    "age_group=0-4": 0.9985,
+    "age_group=5-14": 0.9963,
+    "age_group=15-29": 0.9971,
+    "age_group=30-44": 0.9976,
+    "age_group=45-64": 0.9964,
+    "age_group=65+": 0.9974
+  },
+  "split_shift": {
+    "JS(pathology) train-validate": 0.0474,
+    "JS(pathology) train-test": 0.0392,
+    "KS(age) train-test": 0.002,
+    "KS(n_codes) train-test": 0.0198,
+    "female share train": 0.5146,
+    "female share test": 0.5154,
+    "corr(evidence prevalence) train-test": 0.9998,
+    "test tokens unseen in train": 0.0
+  },
+  "verbalised_words": {
+    "median": 168.0,
+    "p95": 305.0
+  }
+}
