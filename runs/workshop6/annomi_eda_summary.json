@@ -1,0 +1,243 @@
+{
+ "sizes": {
+  "utterances": 9699,
+  "client": 4817,
+  "therapist": 4882,
+  "transcripts": 133,
+  "topics": 43
+ },
+ "quality": {
+  "topic_raw": 44,
+  "topic_norm": 43,
+  "monotonic_ts": 125
+ },
+ "artefacts_pct": {
+  "therapist": {
+   "non-verbal cue": 1.68,
+   "filler (um, uh, mm-hmm)": 31.61,
+   "dash / self-repair (--)": 6.37,
+   "non-ASCII char": 1.74
+  },
+  "client": {
+   "non-verbal cue": 4.21,
+   "filler (um, uh, mm-hmm)": 35.79,
+   "dash / self-repair (--)": 9.36,
+   "non-ASCII char": 4.11
+  },
+  "client:sustain": {
+   "non-verbal cue": 4.62,
+   "filler (um, uh, mm-hmm)": 43.44,
+   "dash / self-repair (--)": 17.19,
+   "non-ASCII char": 4.99
+  },
+  "client:neutral": {
+   "non-verbal cue": 4.0,
+   "filler (um, uh, mm-hmm)": 32.59,
+   "dash / self-repair (--)": 6.87,
+   "non-ASCII char": 3.87
+  },
+  "client:change": {
+   "non-verbal cue": 4.6,
+   "filler (um, uh, mm-hmm)": 40.72,
+   "dash / self-repair (--)": 12.35,
+   "non-ASCII char": 4.34
+  }
+ },
+ "repeats": {
+  "dup_share": 0.2648951629645007,
+  "conflict_share": 0.2204691716836205,
+  "ceiling_on_conflicts": 0.8549905838041432
+ },
+ "labels": {
+  "counts": {
+   "sustain": 541,
+   "neutral": 3102,
+   "change": 1174
+  },
+  "imbalance_ratio": 5.733826247689464
+ },
+ "lengths": {
+  "client_words_median": 8.0,
+  "tokens_pair_q": {
+   "0.5": {
+    "n_tokens": 13.0,
+    "n_tokens_pair": 38.0
+   },
+   "0.9": {
+    "n_tokens": 53.0,
+    "n_tokens_pair": 98.0
+   },
+   "0.95": {
+    "n_tokens": 75.0,
+    "n_tokens_pair": 125.0
+   },
+   "0.99": {
+    "n_tokens": 131.0,
+    "n_tokens_pair": 192.0
+   }
+  },
+  "session_median": 47.0,
+  "pairs_over_128": 0.04421839319078264
+ },
+ "topics": {
+  "n": 43,
+  "single_transcript": 26
+ },
+ "label_x_quality": {
+  "chi2": 16.46046435342571,
+  "p": 0.00026647445390700497,
+  "cramers_v": 0.05479509113937813
+ },
+ "pct_ct_talk": {
+  "high_median": 0.7426470588235294,
+  "low_median": 0.26785714285714285,
+  "mwu_p": 0.0029267740453580065
+ },
+ "label_x_topic": {
+  "chi2": 271.1173178574949,
+  "p": 1.1054033810213508e-39,
+  "cramers_v": 0.16764282436909592
+ },
+ "label_x_length": {
+  "epsilon2": 0.13338271524070353,
+  "p": 3.2424678421594707e-140
+ },
+ "label_x_position": {
+  "epsilon2": 0.0416557641229209,
+  "p": 2.736457179973361e-44
+ },
+ "label_x_prev_behaviour": {
+  "chi2": 35.24712254697245,
+  "p": 2.410433468187112e-05,
+  "cramers_v": 0.05319048604337782
+ },
+ "label_x_prev_subtype": {
+  "chi2": 128.86509727086937,
+  "p": 1.0657778901514557e-19,
+  "cramers_v": 0.10841580217329254
+ },
+ "label_x_prev_client_label": {
+  "chi2": 1327.1693287136752,
+  "p": 4.279492895081153e-286,
+  "cramers_v": 0.37590395040359864
+ },
+ "association_with_label": {
+  "MI quality": 0.055,
+  "topic": 0.226,
+  "prev therapist act": 0.053,
+  "prev client label": 0.376,
+  "length bin": 0.254,
+  "position bin": 0.153,
+  "has filler": 0.089
+ },
+ "top_words": {
+  "sustain": [
+   "it's",
+   "know",
+   "smoking",
+   "cigarette",
+   "you",
+   "smoke",
+   "quit",
+   "not",
+   "don't",
+   "problem"
+  ],
+  "neutral": [
+   "yeah",
+   "mm",
+   "hmm",
+   "okay",
+   "yes",
+   "he",
+   "thank",
+   "was",
+   "uh",
+   "they"
+  ],
+  "change": [
+   "i'll",
+   "could",
+   "would",
+   "i",
+   "to",
+   "can",
+   "some",
+   "be",
+   "wanna",
+   "think"
+  ]
+ },
+ "probes_macro_f1": {
+  "macro_f1_mean": {
+   "majority class": 0.2611,
+   "length bin only": 0.3604,
+   "dialogue metadata (prev act, prev label, position)": 0.5741,
+   "session metadata (quality, topic)": 0.3417,
+   "TF-IDF previous turn only": 0.3846,
+   "TF-IDF client utterance": 0.4978,
+   "TF-IDF utterance + previous turn": 0.4986,
+   "TF-IDF utterance + previous turn + all metadata": 0.5949
+  },
+  "macro_f1_std": {
+   "majority class": 0.0009,
+   "length bin only": 0.0368,
+   "dialogue metadata (prev act, prev label, position)": 0.0356,
+   "session metadata (quality, topic)": 0.0468,
+   "TF-IDF previous turn only": 0.0146,
+   "TF-IDF client utterance": 0.0375,
+   "TF-IDF utterance + previous turn": 0.0378,
+   "TF-IDF utterance + previous turn + all metadata": 0.0447
+  }
+ },
+ "agreement": {
+  "fleiss_client": 0.46688916120193485,
+  "fleiss_per_class": {
+   "sustain": 0.5008071061277174,
+   "neutral": 0.4199848654692462,
+   "change": 0.5032585896465064
+  },
+  "fleiss_therapist": 0.7365385047799096,
+  "simple_eq_majority": 0.9716981132075472,
+  "human_macro_f1_mean": 0.7186095146160818,
+  "human_macro_f1_std": 0.07637225877673158
+ },
+ "splits": {
+  "sustain": {
+   "train": 369,
+   "validate": 79,
+   "test": 93
+  },
+  "neutral": {
+   "train": 2154,
+   "validate": 483,
+   "test": 465
+  },
+  "change": {
+   "train": 813,
+   "validate": 181,
+   "test": 180
+  },
+  "n": {
+   "train": 3336,
+   "validate": 743,
+   "test": 738
+  },
+  "transcripts": {
+   "train": 93,
+   "validate": 21,
+   "test": 19
+  },
+  "low-quality tx": {
+   "train": 16,
+   "validate": 4,
+   "test": 3
+  }
+ },
+ "domain_shift": {
+  "jsd_unigram": 0.5562959024584616,
+  "token_coverage": 0.9723865608219815,
+  "type_coverage": 0.770634475014037,
+  "disney_median_words": 81.0
+ }
+}
