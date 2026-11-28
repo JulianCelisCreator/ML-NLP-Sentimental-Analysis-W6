@@ -83,6 +83,11 @@
   "n": 43,
   "single_transcript": 26
  },
+ "therapist_acts": {
+  "rq_ratio": 0.9165131982811541,
+  "pct_complex": 0.46416610850636303,
+  "pct_open": 0.5776550030693677
+ },
  "label_x_quality": {
   "chi2": 16.46046435342571,
   "p": 0.00026647445390700497,
@@ -189,6 +194,36 @@
    "TF-IDF utterance + previous turn": 0.0378,
    "TF-IDF utterance + previous turn + all metadata": 0.0447
   }
+ },
+ "label_x_theme": {
+  "chi2": 417.96879973236145,
+  "p": 6.198936091898934e-79,
+  "cramers_v": 0.2043060620562156
+ },
+ "session_corr_top": {
+  "pct_change_talk ~ sustain_rate": -0.902,
+  "duration_min ~ n_utterances": 0.883,
+  "pct_change_talk ~ change_rate": 0.622,
+  "client_mean_words ~ client_word_share": 0.594,
+  "rq_ratio ~ client_word_share": 0.369,
+  "advice_rate ~ rq_ratio": -0.305,
+  "change_rate ~ client_mean_words": 0.298,
+  "pct_complex_refl ~ rq_ratio": 0.261
+ },
+ "session_level": {
+  "pca_var_2": 0.4213980414147622,
+  "k_best": 5,
+  "silhouette": 0.17716550470614587,
+  "auc_low_quality": {
+   "therapist fidelity only": 0.8656126482213439,
+   "client outcome only": 0.6764822134387352,
+   "all session features": 0.8260869565217391
+  }
+ },
+ "trajectory": {
+  "first30": -0.02676825292575193,
+  "last30": 0.2578566439716024,
+  "wilcoxon_p": 1.6416330163739337e-09
  },
  "agreement": {
   "fleiss_client": 0.46688916120193485,

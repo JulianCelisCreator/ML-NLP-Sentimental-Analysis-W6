@@ -34,9 +34,10 @@ high- and low-quality MI sessions, annotated by 10 MI experts.
 Notebook map:
 1. Setup and loading
 2. Data quality
-3. Univariate analysis
-4. Bivariate analysis
-5. Multivariate analysis
+3. Univariate analysis (labels, therapist acts, lengths, topics, vocabulary)
+4. Bivariate analysis (label vs quality, topic, length, position, dialogue context)
+5. Multivariate analysis (association matrix, t-SNE, log-odds, probes, correspondence analysis, NMF themes,
+   session-level correlations / PCA / k-means / trajectories)
 6. Annotation agreement (human ceiling)
 7. Split check
 8. Domain shift from Disneyland reviews
@@ -300,6 +301,58 @@ savefig("04_topics")
 print(f"{len(tt)} topics; {int((tt.sum(axis=1) == 1).sum())} appear in a single transcript")
 print("top-5 topics cover", f"{cu.head(5).sum() / cu.sum():.0%}", "of client utterances")
 SUMMARY["topics"] = {"n": int(len(tt)), "single_transcript": int((tt.sum(axis=1) == 1).sum())}
+""")
+
+md("### 3.4 Therapist acts and vocabulary")
+
+code(r"""
+fu_all = full.drop_duplicates(["transcript_id", "utterance_id"])
+th = fu_all[fu_all.interlocutor == "therapist"]
+def yes(s):
+    return s.astype(str).eq("True")
+acts = pd.DataFrame({"reflection": yes(th.reflection_exists), "question": yes(th.question_exists),
+                     "input": yes(th.therapist_input_exists)})
+print("therapist utterances containing each act (an utterance can contain several):")
+print((acts.mean() * 100).round(1).to_string())
+print(f"utterances with more than one act: {(acts.sum(axis=1) > 1).mean():.1%}; with none: {(acts.sum(axis=1) == 0).mean():.1%}")
+subs = {"reflection": th.reflection_subtype[acts.reflection], "question": th.question_subtype[acts.question],
+        "input": th.therapist_input_subtype[acts.input]}
+fig, axes = plt.subplots(1, 4, figsize=(16, 3.4))
+for ax, (name, s) in zip(axes[:3], subs.items()):
+    vc = s.value_counts()
+    ax.bar(vc.index.astype(str), vc.values, color="#7f7f7f"); ax.set_title(f"{name} subtype")
+    for i, v in enumerate(vc.values):
+        ax.text(i, v, f"{v / vc.sum():.0%}", ha="center", va="bottom", fontsize=8)
+rq = acts.reflection.sum() / acts.question.sum()
+cr = (subs["reflection"] == "complex").mean()
+oq = (subs["question"] == "open").mean()
+axes[3].bar(["R:Q ratio", "% complex refl.", "% open quest."], [rq, cr, oq], color="#4f81bd")
+axes[3].set_title("MI fidelity indicators (corpus)")
+savefig("05a_therapist_acts")
+print(f"reflection-to-question ratio {rq:.2f} (MITI good-practice threshold >= 1), complex reflections {cr:.0%} "
+      f"(threshold >= 40-50%), open questions {oq:.0%}")
+SUMMARY["therapist_acts"] = {"rq_ratio": float(rq), "pct_complex": float(cr), "pct_open": float(oq)}
+""")
+
+code(r"""
+cvw = CountVectorizer(stop_words="english", token_pattern=r"(?u)\b[a-z][a-z']+\b", min_df=3)
+def top_words(texts, k=20):
+    X = cvw.fit_transform(texts.str.lower())
+    return pd.Series(np.asarray(X.sum(axis=0)).ravel(), index=cvw.get_feature_names_out()).nlargest(k)
+fig, axes = plt.subplots(1, 3, figsize=(15, 5))
+for ax, (name, texts, col) in zip(axes, [("therapist", therapist.utterance_text, "#7f7f7f"),
+                                        ("client", client.text, "#4f81bd")]):
+    w = top_words(texts)
+    ax.barh(w.index[::-1], w.values[::-1], color=col); ax.set_title(f"Top content words: {name}")
+def ttr_curve(texts, step=2000):
+    toks = [w for t in texts.str.lower() for w in re.findall(r"[a-z']+", t)]
+    xs = np.arange(step, len(toks), step)
+    return xs, [len(set(toks[:x])) for x in xs]
+for name, texts, col in [("therapist", therapist.utterance_text, "#7f7f7f"), ("client", client.text, "#4f81bd")]:
+    xs, ys = ttr_curve(texts)
+    axes[2].plot(xs, ys, color=col, label=name)
+axes[2].set_title("Vocabulary growth (types vs tokens)"); axes[2].set_xlabel("tokens"); axes[2].set_ylabel("distinct words"); axes[2].legend()
+savefig("05b_vocabulary")
 """)
 
 # ---------------------------------------------------------------- 4. bivariate
@@ -598,6 +651,218 @@ print(classification_report(y, preds[best], target_names=LABELS, digits=3))
 SUMMARY["probes_macro_f1"] = probe_df.round(4).to_dict()
 """)
 
+md("""
+### 5.1 Correspondence analysis
+
+Correspondence analysis (CA) places the rows and columns of a contingency table in a shared low-dimensional map,
+built from the SVD of the standardised residuals. Categories close to a label are over-represented with it.
+With three labels the map has at most two dimensions, so it shows all the inertia (the chi-square / n).
+""")
+
+code(r"""
+def correspondence_analysis(table):
+    N = table.to_numpy(float)
+    P = N / N.sum()
+    r, c = P.sum(axis=1), P.sum(axis=0)
+    S = (P - np.outer(r, c)) / np.sqrt(np.outer(r, c))
+    U, s, Vt = np.linalg.svd(S, full_matrices=False)
+    rows = pd.DataFrame((U * s) / np.sqrt(r)[:, None], index=table.index).iloc[:, :2]
+    cols = pd.DataFrame((Vt.T * s) / np.sqrt(c)[:, None], index=table.columns).iloc[:, :2]
+    return rows, cols, s**2 / (s**2).sum(), r
+
+def ca_plot(ax, table, title):
+    rows, cols, inertia, mass = correspondence_analysis(table)
+    ax.scatter(rows[0], rows[1], s=2000 * mass, color="#7f7f7f", alpha=0.5)
+    for name, (x, y_) in rows.iterrows():
+        ax.annotate(str(name), (x, y_), fontsize=7, alpha=0.85)
+    for name, (x, y_) in cols.iterrows():
+        ax.scatter(x, y_, marker="*", s=250, color=COLORS[name], edgecolor="k", zorder=3)
+        ax.annotate(name, (x, y_), fontsize=10, weight="bold", xytext=(5, 5), textcoords="offset points")
+    ax.axhline(0, color="k", lw=0.5); ax.axvline(0, color="k", lw=0.5)
+    ax.set_xlabel(f"dim 1 ({inertia[0]:.0%})"); ax.set_ylabel(f"dim 2 ({inertia[1]:.0%})"); ax.set_title(title)
+    return inertia
+
+big = client.topic.value_counts()
+big = big[big >= 40].index
+tt = pd.crosstab(client[client.topic.isin(big)].topic.astype(str), client[client.topic.isin(big)].label)[LABELS]
+fig, axes = plt.subplots(1, 2, figsize=(15, 6))
+ca_plot(axes[0], tt, "CA: topic x client label (topics with >= 40 utterances)")
+ca_plot(axes[1], tab2, "CA: previous therapist act x client label")
+savefig("10a_correspondence_analysis")
+""")
+
+md("""
+### 5.2 Latent themes (NMF) and sentiment
+
+Non-negative matrix factorisation of the client TF-IDF matrix finds latent themes without using the labels.
+We then check whether the themes carry sentiment, or only topic.
+""")
+
+code(r"""
+from sklearn.decomposition import NMF
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
+# Spoken-dialogue stop words: fillers and backchannels would otherwise dominate every theme.
+SPOKEN_STOP = sorted(ENGLISH_STOP_WORDS | {"um", "uh", "mm", "hmm", "yeah", "yes", "okay", "oh", "like", "know", "just",
+    "really", "right", "mean", "guess", "maybe", "it's", "i'm", "don't", "that's", "you're", "i've", "i'll", "kind",
+    "sort", "thing", "things", "gonna", "wanna", "lot", "got", "think", "well", "sure", "thank", "thanks", "pretty",
+    "actually", "probably", "definitely", "say", "said", "go", "going", "get", "can't", "didn't", "doesn't",
+    "there's", "i'd", "they're", "what's", "isn't", "wasn't", "shouldn't", "huh", "ah", "laughs", "chuckles", "crosstalk"})
+vec = TfidfVectorizer(stop_words=SPOKEN_STOP, token_pattern=r"(?u)\b[a-z][a-z']+\b", min_df=3, sublinear_tf=True)
+Xn = vec.fit_transform(client.utterance_text.str.lower())
+K = 8
+nmf = NMF(n_components=K, random_state=SEED, init="nndsvda", max_iter=600)
+W = nmf.fit_transform(Xn)
+terms = vec.get_feature_names_out()
+theme_names = [" / ".join(terms[np.argsort(comp)[::-1][:4]]) for comp in nmf.components_]
+client["theme"] = np.where(W.max(axis=1) > 1e-6, np.array(theme_names, dtype=object)[W.argmax(axis=1)], "(no content words)")
+th_tab = pd.crosstab(client.theme, client.label)[LABELS]
+SUMMARY["label_x_theme"] = chi2_report(th_tab, f"label x NMF theme (K={K})")
+share = th_tab.div(th_tab.sum(axis=1), axis=0).sort_values("change")
+fig, ax = plt.subplots(figsize=(10, 4.5))
+share.plot.barh(stacked=True, color=PALETTE, ax=ax)
+for i, n in enumerate(th_tab.loc[share.index].sum(axis=1)):
+    ax.text(1.01, i, f"n={n}", va="center", fontsize=8)
+ax.set_title("Client label mix per latent theme"); ax.set_ylabel(""); ax.legend(loc="lower right", fontsize=8)
+savefig("11a_nmf_themes")
+print(f"utterances with no content word after stop-word removal: {(client.theme == '(no content words)').mean():.1%}")
+""")
+
+md("""
+### 5.3 Session-level multivariate analysis
+
+Each session becomes one row of features: MI fidelity indicators of the therapist (reflection-to-question ratio,
+share of complex reflections and open questions, advice rate), conversation shape (length, duration, client talk
+share) and client outcomes (change and sustain rates). We study their correlations, a PCA map, k-means clusters, and
+whether these features separate high from low-quality MI.
+""")
+
+code(r"""
+fu_s = full.drop_duplicates(["transcript_id", "utterance_id"]).copy()
+fu_s["ts"] = pd.to_timedelta(fu_s.timestamp).dt.total_seconds()
+for c_ in ["reflection_exists", "question_exists", "therapist_input_exists"]:
+    fu_s[c_] = fu_s[c_].astype(str).eq("True")
+fu_s["complex"] = fu_s.reflection_subtype.astype(str).eq("complex")
+fu_s["open"] = fu_s.question_subtype.astype(str).eq("open")
+fu_s["advice"] = fu_s.therapist_input_subtype.astype(str).eq("advice")
+g = fu_s.groupby("transcript_id")
+thg = fu_s[fu_s.interlocutor == "therapist"].groupby("transcript_id")
+clg = fu_s[fu_s.interlocutor == "client"].groupby("transcript_id")
+sess = pd.DataFrame({
+    "quality": g.mi_quality.first().astype(str),
+    "n_utterances": g.size(),
+    "duration_min": (g.ts.max() - g.ts.min()) / 60,
+    "client_word_share": clg.n_words.sum() / g.n_words.sum(),
+    "client_mean_words": clg.n_words.mean(),
+    "rq_ratio": thg.reflection_exists.sum() / thg.question_exists.sum().replace(0, np.nan),
+    "pct_complex_refl": thg.complex.sum() / thg.reflection_exists.sum().replace(0, np.nan),
+    "pct_open_q": thg.open.sum() / thg.question_exists.sum().replace(0, np.nan),
+    "advice_rate": thg.advice.mean(),
+    "change_rate": clg.label.apply(lambda s: (s == "change").mean()),
+    "sustain_rate": clg.label.apply(lambda s: (s == "sustain").mean()),
+})
+sess["pct_change_talk"] = sess.change_rate / (sess.change_rate + sess.sustain_rate).replace(0, np.nan)
+feats = [c_ for c_ in sess.columns if c_ != "quality"]
+print(sess.groupby("quality")[feats].median().T.round(2).to_string())
+rows = []
+for f_ in feats:
+    a, b = sess.loc[sess.quality == "high", f_].dropna(), sess.loc[sess.quality == "low", f_].dropna()
+    u_ = stats.mannwhitneyu(a, b)
+    rows.append({"feature": f_, "p": u_.pvalue, "rank_biserial": 2 * u_.statistic / (len(a) * len(b)) - 1})
+print("\nhigh vs low quality (Mann-Whitney; rank-biserial > 0 means higher in high-quality MI):")
+print(pd.DataFrame(rows).set_index("feature").round(4).sort_values("p").to_string())
+""")
+
+code(r"""
+corr = sess[feats].corr(method="spearman")
+fig, ax = plt.subplots(figsize=(9, 7.5))
+sns.heatmap(corr, annot=True, fmt=".2f", cmap="RdBu_r", center=0, vmin=-1, vmax=1, ax=ax,
+            mask=np.triu(np.ones_like(corr, bool), 1), annot_kws={"size": 8})
+ax.set_title("Session-level Spearman correlations")
+savefig("11b_session_correlations")
+pairs = corr.where(np.tril(np.ones_like(corr, bool), -1)).stack().sort_values(key=np.abs, ascending=False)
+print("strongest session-level correlations:"); print(pairs.head(8).round(2).to_string())
+SUMMARY["session_corr_top"] = {f"{a} ~ {b}": round(float(v), 3) for (a, b), v in pairs.head(8).items()}
+""")
+
+code(r"""
+from sklearn.cluster import KMeans
+from sklearn.impute import SimpleImputer
+from sklearn.decomposition import PCA
+from sklearn.metrics import silhouette_score, roc_auc_score
+from sklearn.model_selection import StratifiedKFold, cross_val_predict
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+Xs = StandardScaler().fit_transform(SimpleImputer(strategy="median").fit_transform(sess[feats]))
+pca = PCA(random_state=SEED).fit(Xs)
+Zs = pca.transform(Xs)
+sil = {k: silhouette_score(Xs, KMeans(k, n_init=20, random_state=SEED).fit_predict(Xs)) for k in range(2, 7)}
+k_best = max(sil, key=sil.get)
+sess["cluster"] = KMeans(k_best, n_init=20, random_state=SEED).fit_predict(Xs)
+
+fig, axes = plt.subplots(1, 3, figsize=(17, 5), gridspec_kw={"width_ratios": [0.8, 1.3, 1.3]})
+axes[0].bar(range(1, len(feats) + 1), pca.explained_variance_ratio_, color="#7f7f7f")
+axes[0].plot(range(1, len(feats) + 1), np.cumsum(pca.explained_variance_ratio_), "o-", color="#4f81bd")
+axes[0].set_title("PCA explained variance"); axes[0].set_xlabel("component")
+for q, col in [("high", "#4f81bd"), ("low", "#c0504d")]:
+    m_ = sess.quality.eq(q).to_numpy()
+    axes[1].scatter(Zs[m_, 0], Zs[m_, 1], color=col, label=f"{q} MI", alpha=0.7)
+load = pca.components_[:2].T * np.sqrt(pca.explained_variance_[:2]) * 2.2
+for f_, (lx, ly) in zip(feats, load):
+    axes[1].arrow(0, 0, lx, ly, color="k", alpha=0.5, head_width=0.06)
+    axes[1].text(lx * 1.08, ly * 1.08, f_, fontsize=7)
+axes[1].set_title("PCA biplot of sessions"); axes[1].legend()
+axes[1].set_xlabel(f"PC1 ({pca.explained_variance_ratio_[0]:.0%})"); axes[1].set_ylabel(f"PC2 ({pca.explained_variance_ratio_[1]:.0%})")
+for k_ in range(k_best):
+    m_ = sess.cluster.eq(k_).to_numpy()
+    axes[2].scatter(Zs[m_, 0], Zs[m_, 1], label=f"cluster {k_}", alpha=0.7)
+axes[2].set_title(f"k-means on sessions (k={k_best}, silhouette {sil[k_best]:.2f})"); axes[2].legend()
+savefig("11c_session_pca_clusters")
+print("silhouette by k:", {k: round(v, 3) for k, v in sil.items()})
+print(pd.crosstab(sess.cluster, sess.quality).to_string())
+print(sess.groupby("cluster")[feats].median().T.round(2).to_string())
+
+pipe = make_pipeline(SimpleImputer(strategy="median"), StandardScaler(), LogisticRegression(class_weight="balanced", max_iter=2000))
+yq = sess.quality.eq("low").astype(int).to_numpy()
+skf = StratifiedKFold(5, shuffle=True, random_state=SEED)
+res_q = {}
+for name, cols_ in [("therapist fidelity only", ["rq_ratio", "pct_complex_refl", "pct_open_q", "advice_rate"]),
+                    ("client outcome only", ["change_rate", "sustain_rate", "pct_change_talk"]),
+                    ("all session features", feats)]:
+    proba = cross_val_predict(pipe, sess[cols_], yq, cv=skf, method="predict_proba")[:, 1]
+    res_q[name] = roc_auc_score(yq, proba)
+print("\nROC-AUC for detecting low-quality MI from session features (5-fold CV):")
+print({k: round(v, 3) for k, v in res_q.items()})
+SUMMARY["session_level"] = {"pca_var_2": float(pca.explained_variance_ratio_[:2].sum()), "k_best": int(k_best),
+                            "silhouette": float(sil[k_best]), "auc_low_quality": res_q}
+""")
+
+code(r"""
+# Sentiment trajectory: change = +1, neutral = 0, sustain = -1, averaged in deciles of the session.
+score = client.label.map({"change": 1, "neutral": 0, "sustain": -1})
+traj = (client.assign(score=score).groupby(["transcript_id", "pos_bin"], observed=False).score.mean().unstack())
+traj = traj.loc[sess.sort_values(["quality", "pct_change_talk"]).index]
+fig, axes = plt.subplots(1, 2, figsize=(15, 6), gridspec_kw={"width_ratios": [1.2, 1]})
+sns.heatmap(traj, cmap="RdBu", center=0, vmin=-1, vmax=1, ax=axes[0], cbar_kws={"label": "mean score (sustain -1 ... change +1)"},
+            yticklabels=False)
+n_high = int(sess.quality.eq("high").sum())
+axes[0].axhline(len(sess) - (len(sess) - n_high), color="k", lw=2)
+axes[0].set_ylabel("sessions (high MI above line, low MI below)"); axes[0].set_xlabel("position in session")
+axes[0].set_title("Client sentiment trajectory per session")
+for q, col in [("high", "#4f81bd"), ("low", "#c0504d")]:
+    t_ = traj.loc[sess.index[sess.quality == q].intersection(traj.index)]
+    mu, se = t_.mean(), t_.std() / np.sqrt(t_.notna().sum())
+    axes[1].plot(range(10), mu, "o-", color=col, label=f"{q} MI")
+    axes[1].fill_between(range(10), mu - se, mu + se, color=col, alpha=0.2)
+axes[1].axhline(0, color="k", lw=0.5); axes[1].set_xticks(range(10), [f"{i}0" for i in range(10)])
+axes[1].set_title("Mean trajectory (+/- 1 s.e.)"); axes[1].set_xlabel("position in session (%)"); axes[1].legend()
+savefig("11d_sentiment_trajectory")
+first, last = traj.iloc[:, :3].mean(axis=1), traj.iloc[:, -3:].mean(axis=1)
+w = stats.wilcoxon(first, last, nan_policy="omit")
+print(f"mean score first 30% {first.mean():.3f} vs last 30% {last.mean():.3f} (Wilcoxon p={w.pvalue:.3f})")
+SUMMARY["trajectory"] = {"first30": float(first.mean()), "last30": float(last.mean()), "wilcoxon_p": float(w.pvalue)}
+""")
+
 # ---------------------------------------------------------------- 6. agreement
 md("""
 ## 6. Annotation agreement (human ceiling)
@@ -780,6 +1045,32 @@ md("""
    whitespace variants. Timestamps are monotonic in 125/133 transcripts. Splits are grouped by transcript (93/21/19),
    with the same label mix (sustain 11.1 / 10.6 / 12.6%) and low-quality sessions in every split. The dataset is small,
    with 3,336 training utterances, so expect high variance. → **Report mean ± std over 3+ seeds.**
+### Session-level and multidimensional findings (sections 3.4 and 5.1–5.3)
+
+10. **Sentiment rises over a good session.** In high-quality MI the mean client score (sustain −1, change +1) climbs
+    from about 0 in the first 30% of the session to about +0.3 at the end. Across all sessions it goes from −0.03 in
+    the first 30% to +0.26 in the last 30% (Wilcoxon p < 0.001). Low-quality sessions dip to about −0.4 mid-session
+    before recovering.
+    → Position carries signal, but a per-utterance model should not depend on it. Monitor **trajectory**, not
+    single labels, in deployment.
+11. **The therapist's style predicts session quality better than the client's sentiment does.** A model that sees
+    only the therapist's fidelity indicators (R:Q ratio, % complex reflections, % open questions, advice rate)
+    detects low-quality MI with ROC-AUC 0.87. A model that sees only the client's outcomes (how much change and
+    sustain talk the client produced) reaches 0.68. Advice-giving (rank-biserial −0.72) and a low
+    reflection-to-question ratio (+0.68 for high quality) are the strongest markers. Corpus-wide the R:Q ratio is
+    0.92 and 46% of reflections are complex, close to MITI thresholds.
+12. **Low-quality MI forms its own cluster.** k-means on standardised session features (k = 5, silhouette 0.18, so
+    clusters overlap) isolates a "directive" cluster: 13 of the 23 low-quality sessions and no high-quality ones.
+    It has advice rate 0.31, R:Q 0 and per-session change talk 0.14. PCA needs about 6 components for 85% of the
+    variance, so session behaviour is genuinely multidimensional.
+13. **The correspondence analysis confirms the dialogue structure.** Open questions and negotiation sit next to
+    *change*. Giving information and closed questions sit next to *neutral*. Advice and complex reflections lean
+    toward *sustain*: reflections often echo the client's ambivalence. Among topics, weight loss, school issues and
+    "managing life" lean toward change; smoking, asthma and medication adherence lean toward sustain.
+14. **Latent content themes carry little sentiment.** NMF themes from content words give V = 0.20. 37% of client
+    utterances contain no content word at all once spoken stop words are removed, and those are mostly neutral
+    backchannels. Sentiment lives in **function words, modals and context**, not in the topic vocabulary. That
+    favours a contextual transformer over topic features.
 """)
 
 nb = nbf.v4.new_notebook()
