@@ -1,0 +1,15 @@
+## Data: AnnoMI is downloaded from GitHub by src/medical_preprocessing.py (download_annomi)
+data/
+
+## Python and tooling
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+.vscode/
+.DS_Store
+.env*
+
+## Claude Code config — local only
+.claude/
+CLAUDE.md
