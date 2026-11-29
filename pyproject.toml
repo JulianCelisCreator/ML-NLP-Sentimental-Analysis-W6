@@ -34,3 +34,9 @@ package-mode = false
 # On other machines install the matching build yourself, e.g.
 #     poetry run pip install torch --index-url https://download.pytorch.org/whl/cu128   (NVIDIA)
 #     poetry run pip install torch --index-url https://download.pytorch.org/whl/cpu     (CPU)
+
+[dependency-groups]
+report = [
+    "weasyprint (>=70.0,<71.0)",
+    "markdown (>=3.11.4,<4.0.0)"
+]
