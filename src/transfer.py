@@ -280,13 +280,13 @@ def extract_features(model: TalkTypeClassifier, seqs, pad_id: int, batch_size: i
 def train_head_only(model, data, cfg, pad_id, log) -> list[dict]:
     """Frozen encoder: cache <s> features once, then train the linear head on them."""
     t0 = time.time()
-    feats = {s: torch.from_numpy(extract_features(model, data[s]["ids"], pad_id, cfg.eval_batch_size))
+    device = model_device(model)
+    feats = {s: torch.from_numpy(extract_features(model, data[s]["ids"], pad_id, cfg.eval_batch_size)).to(device)
              for s in ("train", "validate", "test")}
     log(f"cached features in {time.time() - t0:.0f}s")
-    device = model_device(model)
-    head = model.classifier.cpu()
-    y_tr = torch.from_numpy(data["train"]["y"])
-    weight = class_weight_tensor(data["train"]["y"]) if cfg.balance == "weights" else None
+    head = model.classifier
+    y_tr = torch.from_numpy(data["train"]["y"]).to(device)
+    weight = class_weight_tensor(data["train"]["y"]).to(device) if cfg.balance == "weights" else None
     loss_fn = nn.CrossEntropyLoss(weight=weight)
     opt = torch.optim.AdamW(head.parameters(), lr=cfg.head_only_lr, weight_decay=cfg.weight_decay)
     rng = np.random.default_rng(cfg.seed)
@@ -297,14 +297,14 @@ def train_head_only(model, data, cfg, pad_id, log) -> list[dict]:
         idx = epoch_indices(data["train"]["y"], cfg.balance, rng)
         idx = rng.permutation(idx)
         for i in range(0, len(idx), 32):
-            b = torch.from_numpy(idx[i:i + 32])
+            b = torch.from_numpy(idx[i:i + 32]).to(device)
             loss = loss_fn(head(drop(feats["train"][b])), y_tr[b])
             opt.zero_grad()
             loss.backward()
             opt.step()
         with torch.no_grad():
             head.eval()
-            proba = torch.softmax(head(feats["validate"]), -1).numpy()
+            proba = torch.softmax(head(feats["validate"]), -1).cpu().numpy()
         m = summary_metrics(data["validate"]["y"], proba.argmax(1), proba)
         history.append({"epoch": epoch, "val_macro_f1": m["macro_f1"], "train_loss": float(loss.detach())})
         if m["macro_f1"] > best:
@@ -314,7 +314,6 @@ def train_head_only(model, data, cfg, pad_id, log) -> list[dict]:
             if bad >= 10:
                 break
     head.load_state_dict(best_state)
-    model.classifier.to(device)
     log(f"head-only: best val macro-F1 {best:.4f} after {len(history)} epochs")
     return history
 

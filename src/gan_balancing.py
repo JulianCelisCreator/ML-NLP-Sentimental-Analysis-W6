@@ -102,20 +102,22 @@ def train_cwgan(Xs: np.ndarray, y: np.ndarray, seed: int, epochs: int = 300, bat
     generator sees the minority classes as often as *neutral*."""
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
-    G, C = Generator(), Critic()
+    dev = resolve_device()
+    G, C = Generator().to(dev), Critic().to(dev)
     opt_g = torch.optim.Adam(G.parameters(), lr=1e-4, betas=(0.0, 0.9))
     opt_c = torch.optim.Adam(C.parameters(), lr=1e-4, betas=(0.0, 0.9))
-    X_t, y_t = torch.tensor(Xs, dtype=torch.float32), torch.tensor(y, dtype=torch.long)
+    X_t = torch.tensor(Xs, dtype=torch.float32, device=dev)
+    y_t = torch.tensor(y, dtype=torch.long, device=dev)
     p = (1.0 / np.bincount(y))[y]
     p /= p.sum()
     steps = len(y) // batch
     for epoch in range(1, epochs + 1):
         for _ in range(steps):
             for _ in range(n_critic):
-                idx = torch.from_numpy(rng.choice(len(y), batch, p=p))
+                idx = torch.from_numpy(rng.choice(len(y), batch, p=p)).to(dev)
                 real, lab = X_t[idx], y_t[idx]
-                fake = G(torch.randn(batch, G.z_dim), lab).detach()
-                eps = torch.rand(batch, 1)
+                fake = G(torch.randn(batch, G.z_dim, device=dev), lab).detach()
+                eps = torch.rand(batch, 1, device=dev)
                 mix = (eps * real + (1 - eps) * fake).requires_grad_(True)
                 grad, = torch.autograd.grad(C(mix, lab).sum(), mix, create_graph=True)
                 gp = ((grad.norm(2, dim=1) - 1) ** 2).mean()
@@ -123,8 +125,8 @@ def train_cwgan(Xs: np.ndarray, y: np.ndarray, seed: int, epochs: int = 300, bat
                 opt_c.zero_grad()
                 loss_c.backward()
                 opt_c.step()
-            lab = torch.from_numpy(rng.choice(len(y), batch, p=p))
-            loss_g = -C(G(torch.randn(batch, G.z_dim), y_t[lab]), y_t[lab]).mean()
+            lab = torch.from_numpy(rng.choice(len(y), batch, p=p)).to(dev)
+            loss_g = -C(G(torch.randn(batch, G.z_dim, device=dev), y_t[lab]), y_t[lab]).mean()
             opt_g.zero_grad()
             loss_g.backward()
             opt_g.step()
@@ -135,8 +137,9 @@ def train_cwgan(Xs: np.ndarray, y: np.ndarray, seed: int, epochs: int = 300, bat
 
 @torch.no_grad()
 def gan_sample(G: Generator, label: int, n: int, seed: int) -> np.ndarray:
-    g = torch.Generator().manual_seed(seed)
-    return G(torch.randn(n, G.z_dim, generator=g), torch.full((n,), label, dtype=torch.long)).numpy()
+    dev = next(G.parameters()).device
+    z = torch.randn(n, G.z_dim, generator=torch.Generator().manual_seed(seed)).to(dev)
+    return G(z, torch.full((n,), label, dtype=torch.long, device=dev)).cpu().numpy()
 
 
 # ------------------------------------------------------------------ other samplers
@@ -166,25 +169,26 @@ def nearest_train_distance(syn: np.ndarray, train: np.ndarray) -> float:
 # ------------------------------------------------------------------ head training
 def train_head(X, y, Xv, yv, seed, weight=None, epochs=60, lr=1e-3, dropout=0.1, patience=10):
     set_seed(seed)
-    head = nn.Linear(EMB_DIM, 3)
+    dev = resolve_device()
+    head = nn.Linear(EMB_DIM, 3).to(dev)
     opt = torch.optim.AdamW(head.parameters(), lr=lr, weight_decay=0.01)
-    loss_fn = nn.CrossEntropyLoss(weight=weight)
+    loss_fn = nn.CrossEntropyLoss(weight=None if weight is None else weight.to(dev))
     drop = nn.Dropout(dropout)
-    X_t, y_t, Xv_t = map(torch.from_numpy, (X.astype(np.float32), y, Xv.astype(np.float32)))
+    X_t, y_t, Xv_t = (torch.tensor(a, device=dev) for a in (X.astype(np.float32), y.astype(np.int64), Xv.astype(np.float32)))
     rng = np.random.default_rng(seed)
     best, best_state, bad = -1.0, None, 0
     for _ in range(epochs):
         head.train()
         order = rng.permutation(len(y))
         for i in range(0, len(order), 32):
-            b = torch.from_numpy(order[i:i + 32])
+            b = torch.from_numpy(order[i:i + 32]).to(dev)
             loss = loss_fn(head(drop(X_t[b])), y_t[b])
             opt.zero_grad()
             loss.backward()
             opt.step()
         with torch.no_grad():
             head.eval()
-            pv = torch.softmax(head(Xv_t), -1).numpy()
+            pv = torch.softmax(head(Xv_t), -1).cpu().numpy()
         f1 = summary_metrics(yv, pv.argmax(1), pv)["macro_f1"]
         if f1 > best:
             best, best_state, bad = f1, {k: v.clone() for k, v in head.state_dict().items()}, 0
@@ -240,7 +244,7 @@ def main() -> None:
             res, frames = {}, []
             for split in ("validate", "test"):
                 with torch.no_grad():
-                    proba = torch.softmax(head(torch.from_numpy(Xs[split])), -1).numpy()
+                    proba = torch.softmax(head(torch.from_numpy(Xs[split]).to(resolve_device())), -1).cpu().numpy()
                 res[split] = summary_metrics(y[split], proba.argmax(1), proba)
                 frame = data[split]["frame"][["transcript_id", "utterance_id", "topic", "mi_quality", "n_words"]].copy()
                 frame["topic"], frame["mi_quality"] = frame["topic"].astype(str), frame["mi_quality"].astype(str)
