@@ -11,6 +11,8 @@ src/transfer.py, src/baselines.py and src/gan_balancing.py) and writes ``runs/wo
   and then applied unchanged to test.
 * ``paired_tests.csv``: paired cluster-bootstrap differences in macro-F1 for the key comparisons
   (transfer vs generic pre-training, transfer vs scratch, each ablation vs the reference).
+* ``timing_by_family.csv / .md``: training time, epochs, seconds per epoch, feature extraction, GAN
+  training, inference throughput and single-utterance latency, peak GPU memory and hardware.
 * ``subgroups.csv``: macro-F1 and per-class sensitivity by topic seen/unseen in train, MI quality
   and utterance length.
 * ``figures/``: threshold sweeps, ROC and PR curves, reliability diagram, confusion matrix,
@@ -83,6 +85,8 @@ def load_runs() -> pd.DataFrame:
                "trainable_params": rec.get("trainable_params", rec.get("config", {}).get("trainable_params", np.nan))}
         for split in ("validate", "test"):
             row.update({f"{split}_{k}": v for k, v in rec[split].items()})
+        row.update({f"time_{k}": v for k, v in rec.get("timing", {}).items()})
+        row["device_name"] = rec.get("hardware", {}).get("device_name", "")
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -98,6 +102,28 @@ def family_table(runs: pd.DataFrame) -> pd.DataFrame:
     table["description"] = [FAMILY_LABELS.get(f, f) for f in table.index]
     table["minutes_per_run"] = g["minutes"].mean()
     return table.sort_values("validate_macro_f1_mean", ascending=False)
+
+
+TIME_COLS = {"time_train_s": "train time (s)", "time_epochs_run": "epochs run", "time_best_epoch": "best epoch",
+             "time_s_per_epoch_mean": "s / epoch", "time_feature_extraction_s": "feature extraction (s)",
+             "time_gan_train_s": "GAN training (s)", "time_train_samples_per_s": "train samples / s",
+             "time_batched_ms_per_utterance": "inference ms / utterance (batched)",
+             "time_single_latency_ms_median": "latency ms (1 utterance, median)",
+             "time_peak_gpu_memory_mb": "peak GPU memory (MB)", "minutes": "total wall time (min)"}
+
+
+def timing_table(runs: pd.DataFrame) -> pd.DataFrame:
+    """Mean (and std of the training time) over seeds of every timing measurement, per family."""
+    cols = [c for c in TIME_COLS if c in runs]
+    g = runs.groupby("family")
+    out = g[cols].mean()
+    if "time_train_s" in runs:
+        out.insert(1, "train time std (s)", g["time_train_s"].std())
+    out["trainable params"] = g["trainable_params"].first()
+    out["hardware"] = g["device_name"].first()
+    out = out.rename(columns=TIME_COLS)
+    out.insert(0, "model", [FAMILY_LABELS.get(f, f) for f in out.index])
+    return out.sort_values("train time (s)") if "train time (s)" in out else out
 
 
 def fmt(table: pd.DataFrame, metrics=("macro_f1", "sustain_f1", "change_f1", "sustain_sensitivity",
@@ -244,6 +270,10 @@ def main() -> None:
     (OUT / "results_by_family.md").write_text(fmt(table).to_markdown() + "\n")
     print(fmt(table).to_string())
     comparison_figure(table, fig_dir)
+    times = timing_table(runs)
+    times.to_csv(OUT / "timing_by_family.csv")
+    (OUT / "timing_by_family.md").write_text(times.round(2).to_markdown() + "\n")
+    print(times.round(2).to_string())
 
     trained = table[~table.index.str.contains("zero_shot") & ~table.index.str.startswith("scratch")]
     best_family = trained.index[0]
