@@ -1,7 +1,7 @@
 [project]
 name = "ml-npl-workshop6"
 version = "0.1.0"
-description = "Team 4 — Workshop #6: medical domain adaptation (DDXPlus automatic diagnosis). Machine Learning 2026-III, Universidad Distrital."
+description = "Team 4 — Workshop #6: medical domain adaptation (sentiment towards change in AnnoMI counselling dialogues). Machine Learning 2026-III, Universidad Distrital."
 authors = [
     {name = "JulianCelisCreator",email = "celisjuliandavid@gmail.com"}
 ]
@@ -16,7 +16,8 @@ dependencies = [
     "seaborn (>=0.13.0,<1.0.0)",
     "ipykernel (>=6.29.0,<8.0.0)",
     "nbconvert (>=7.16.0,<8.0.0)",
-    "transformers (>=5.24.1,<6.0.0)"
+    "transformers (>=5.24.1,<6.0.0)",
+    "torch (>=2.15.0,<3.0.0)"
 ]
 
 [build-system]
@@ -25,3 +26,11 @@ build-backend = "poetry.core.masonry.api"
 
 [tool.poetry]
 package-mode = false
+
+[[tool.poetry.source]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+priority = "explicit"
+
+[tool.poetry.dependencies]
+torch = {source = "pytorch-cpu"}
