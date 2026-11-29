@@ -39,3 +39,13 @@ Prevalence in test: 24.4%.
 ## Seed ensemble
 
 Averaging the probabilities of the 3 seeds: test macro-F1 0.606, sustain F1 0.455, change F1 0.557, ECE 0.114.
+
+(Calibration and session-level analyses below use the seed ensemble.)
+
+## Calibration (temperature scaling)
+
+T = 1.75 fitted on validation NLL. On test, ECE goes from 0.114 to 0.110 and NLL from 0.792 to 0.764; the decisions (argmax) and macro-F1 (0.606) do not change.
+
+## Session level: % change talk
+
+Across 18 test sessions, the model's expected change-talk ratio tracks the expert ratio with Spearman rho = 0.56 (p = 0.015), Pearson r = 0.55, mean absolute error 0.22. Session-level aggregates are the intended output for MI supervision.

@@ -1,0 +1,183 @@
+{
+ "rows": [
+  {
+   "workshop": "W1",
+   "domain": "Disneyland reviews",
+   "model": "Logistic Regression (TF-IDF)",
+   "macro_f1": 0.6169,
+   "accuracy": 0.7787,
+   "auc_roc": 0.8879,
+   "source": "segundo_taller/runs/workshop1_baselines.json"
+  },
+  {
+   "workshop": "W1",
+   "domain": "Disneyland reviews",
+   "model": "Multinomial Naive Bayes (TF-IDF)",
+   "macro_f1": 0.4299,
+   "accuracy": 0.8013,
+   "auc_roc": 0.8286,
+   "source": "segundo_taller/runs/workshop1_baselines.json"
+  },
+  {
+   "workshop": "W1",
+   "domain": "Disneyland reviews",
+   "model": "Random Forest (TF-IDF)",
+   "macro_f1": 0.3037,
+   "accuracy": 0.7962,
+   "auc_roc": 0.8621,
+   "source": "segundo_taller/runs/workshop1_baselines.json"
+  },
+  {
+   "workshop": "W1",
+   "domain": "Disneyland reviews",
+   "model": "Majority class (TF-IDF)",
+   "macro_f1": 0.2953,
+   "accuracy": 0.7952,
+   "auc_roc": 0.5,
+   "source": "segundo_taller/runs/workshop1_baselines.json"
+  },
+  {
+   "workshop": "W2",
+   "domain": "Disneyland reviews",
+   "model": "RoBERTa-base fine-tuned",
+   "macro_f1": 0.7129705498929318,
+   "accuracy": 0.8459734167318217,
+   "auc_roc": 0.93565192943344,
+   "negative_recall": 0.7261029411764706,
+   "source": "segundo_taller/runs/eval_test_model_best.json"
+  },
+  {
+   "workshop": "W2",
+   "domain": "Disneyland reviews",
+   "model": "BERT-base fine-tuned",
+   "macro_f1": 0.697311113244934,
+   "accuracy": 0.8394057857701329,
+   "auc_roc": 0.9265414506802822,
+   "negative_recall": 0.6966911764705882,
+   "source": "segundo_taller/runs/eval_test_bert_best.json"
+  },
+  {
+   "workshop": "W2",
+   "domain": "Disneyland reviews",
+   "model": "BiLSTM + GloVe",
+   "macro_f1": 0.6136658606069062,
+   "accuracy": 0.7706020328381548,
+   "auc_roc": 0.8791164868268129,
+   "negative_recall": 0.6286764705882353,
+   "source": "segundo_taller/runs/eval_test_bilstm_best.json"
+  },
+  {
+   "workshop": "W3",
+   "domain": "Disneyland visitor dialogue (RL)",
+   "model": "policy: dqn (gamma0.99)",
+   "satisfied_rate": 0.9505,
+   "mean_return": 4.3414082034120804,
+   "complaints_resolved": 0.719988344988345,
+   "source": "tercer_taller/runs/workshop3/eval_test.json (balanced test episodes)"
+  },
+  {
+   "workshop": "W3",
+   "domain": "Disneyland visitor dialogue (RL)",
+   "model": "policy: random",
+   "satisfied_rate": 0.662,
+   "mean_return": -3.079241165262249,
+   "complaints_resolved": 0.09003496503496504,
+   "source": "tercer_taller/runs/workshop3/eval_test.json (balanced test episodes)"
+  },
+  {
+   "workshop": "W3",
+   "domain": "Disneyland visitor dialogue (RL)",
+   "model": "policy: probe_and_fix",
+   "satisfied_rate": 0.904,
+   "mean_return": 4.658794944754361,
+   "complaints_resolved": 0.8461538461538461,
+   "source": "tercer_taller/runs/workshop3/eval_test.json (balanced test episodes)"
+  },
+  {
+   "workshop": "W4",
+   "domain": "Disneyland reviews",
+   "model": "W2 head, real data only",
+   "macro_f1": 0.7126669271874619,
+   "macro_f1_std": 0.0026640128453011445,
+   "source": "cuarto_taller/runs/workshop4/augmentation.json"
+  },
+  {
+   "workshop": "W4",
+   "domain": "Disneyland reviews",
+   "model": "W2 head + VAE synthetic embeddings (fraction 1.00)",
+   "macro_f1": 0.7181534345537192,
+   "macro_f1_std": 0.0016870297655803756,
+   "source": "cuarto_taller/runs/workshop4/augmentation.json"
+  },
+  {
+   "workshop": "W5",
+   "domain": "Disneyland reviews",
+   "model": "W2 head + cGAN synthetic embeddings (best: vanilla_cond, 5,000)",
+   "macro_f1": 0.7196,
+   "macro_f1_std": 0.0021,
+   "accuracy": 0.8567,
+   "auc_roc": 0.9364,
+   "source": "quinto_taller/runs/workshop5/augmentation.md"
+  },
+  {
+   "workshop": "Published",
+   "domain": "AnnoMI client talk type",
+   "model": "Wu et al. 2022 (Interspeech): roberta-base fine-tuned",
+   "macro_f1": 0.53,
+   "protocol": "5-fold CV, dialogue-exclusive folds, all 133 sessions",
+   "source": "https://www.isca-archive.org/interspeech_2022/wu22c_interspeech.pdf (Sec. 3.1)"
+  },
+  {
+   "workshop": "Published",
+   "domain": "AnnoMI client talk type",
+   "model": "Wu et al. 2023 (Future Internet) baseline, as reported by Hossain et al. 2024",
+   "macro_f1": 0.55,
+   "change_f1": 0.51,
+   "neutral_f1": 0.74,
+   "sustain_f1": 0.39,
+   "protocol": "per-class numbers attributed inconsistently in the citing paper (Wu 2022b vs 2023a)",
+   "source": "https://arxiv.org/abs/2404.03312 (Table 1)"
+  },
+  {
+   "workshop": "Published",
+   "domain": "AnnoMI client talk type",
+   "model": "Hossain et al. 2024 (M3TCM): text only, no context",
+   "macro_f1": 0.57,
+   "change_f1": 0.73,
+   "neutral_f1": 0.52,
+   "sustain_f1": 0.45,
+   "protocol": "5-fold CV stratified by video, 125 sessions with audio, RoBERTa-large embeddings",
+   "source": "https://arxiv.org/abs/2404.03312 (Table 1)"
+  },
+  {
+   "workshop": "Published",
+   "domain": "AnnoMI client talk type",
+   "model": "Hossain et al. 2024 (M3TCM): text only, 10-utterance context",
+   "macro_f1": 0.63,
+   "change_f1": 0.8,
+   "neutral_f1": 0.59,
+   "sustain_f1": 0.49,
+   "protocol": "as above",
+   "source": "https://arxiv.org/abs/2404.03312 (Table 1)"
+  },
+  {
+   "workshop": "Published",
+   "domain": "AnnoMI client talk type",
+   "model": "Hossain et al. 2024 (M3TCM): text + audio, multi-task, context",
+   "macro_f1": 0.66,
+   "change_f1": 0.83,
+   "neutral_f1": 0.62,
+   "sustain_f1": 0.52,
+   "protocol": "as above, multimodal",
+   "source": "https://arxiv.org/abs/2404.03312 (Table 1)"
+  },
+  {
+   "workshop": "Human",
+   "domain": "AnnoMI client talk type",
+   "model": "Expert annotator vs majority of 9 others (this work, 212 utterances)",
+   "macro_f1": 0.719,
+   "protocol": "Fleiss kappa 0.467 (Wu et al. 2022 report 0.47)",
+   "source": "notebooks/01_annomi_eda.ipynb, section 6"
+  }
+ ]
+}

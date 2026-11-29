@@ -1,0 +1,30 @@
+workshop,domain,method,macro-F1,accuracy,AUC,negative/sustain sensitivity,note,macro-F1 std,sustain specificity,sustain PPV,sustain NPV
+W1,Disneyland reviews (3-class sentiment),Logistic Regression (TF-IDF),0.6169,0.7787,0.8879,,,,,,
+W1,Disneyland reviews (3-class sentiment),Multinomial Naive Bayes (TF-IDF),0.4299,0.8013,0.8286,,,,,,
+W1,Disneyland reviews (3-class sentiment),Random Forest (TF-IDF),0.3037,0.7962,0.8621,,,,,,
+W1,Disneyland reviews (3-class sentiment),Majority class (TF-IDF),0.2953,0.7952,0.5,,,,,,
+W2,Disneyland reviews (3-class sentiment),RoBERTa-base fine-tuned,0.7129705498929318,0.8459734167318217,0.93565192943344,0.7261029411764706,,,,,
+W2,Disneyland reviews (3-class sentiment),BERT-base fine-tuned,0.697311113244934,0.8394057857701329,0.9265414506802822,0.6966911764705882,,,,,
+W2,Disneyland reviews (3-class sentiment),BiLSTM + GloVe,0.6136658606069062,0.7706020328381548,0.8791164868268129,0.6286764705882353,,,,,
+W3,Disneyland visitor dialogue (RL),policy: dqn (gamma0.99),,,,,"satisfied 95.0%, complaints resolved 72.0%",,,,
+W3,Disneyland visitor dialogue (RL),policy: random,,,,,"satisfied 66.2%, complaints resolved 9.0%",,,,
+W3,Disneyland visitor dialogue (RL),policy: probe_and_fix,,,,,"satisfied 90.4%, complaints resolved 84.6%",,,,
+W4,Disneyland reviews (3-class sentiment),"W2 head, real data only",0.7126669271874619,,,,,,,,
+W4,Disneyland reviews (3-class sentiment),W2 head + VAE synthetic embeddings (fraction 1.00),0.7181534345537192,,,,,,,,
+W5,Disneyland reviews (3-class sentiment),"W2 head + cGAN synthetic embeddings (best: vanilla_cond, 5,000)",0.7196,0.8567,0.9364,,,,,,
+W6,AnnoMI client talk type,"W2 Disneyland RoBERTa, zero-shot",0.3342438591174917,0.4132791327913279,0.5178756889059465,0.10752688172043011,,,0.9689922480620154,0.3333333333333333,0.882768361581921
+W6,AnnoMI client talk type,"W2 RoBERTa, frozen encoder",0.5457879465901677,0.6409214092140921,0.7650357067628053,0.36200716845878134,,0.016834677954029785,0.916795865633075,0.38452794718779376,0.9089575588993392
+W6,AnnoMI client talk type,"W2 RoBERTa, top-4 layers",0.5668649256384547,0.6495031616982837,0.7930408790978101,0.4767025089605735,,0.011669433706706143,0.8739018087855297,0.35479212987690517,0.9206549917978992
+W6,AnnoMI client talk type,"W2 RoBERTa, full fine-tune",0.5681805750192858,0.6657633242999097,0.7755450736355685,0.4623655913978495,,0.006574361880258824,0.8950904392764857,0.39681231380337634,0.920780941922832
+W6,AnnoMI client talk type,"W2 RoBERTa, full fine-tune, no context",0.5910999898539996,0.6842818428184282,0.7511079277416695,0.4229390681003584,,0.012643062716945432,0.9297157622739017,0.46878306878306875,0.9179554306290417
+W6,AnnoMI client talk type,"roberta-base, full fine-tune",0.5756274837453735,0.6738934056007228,0.7777405830564953,0.4265232974910394,,0.005096444308339408,0.9147286821705426,0.42236972843261683,0.9171986531480316
+W6,AnnoMI client talk type,"roberta-base, full fine-tune, no context (SELECTED)",0.5945566711019227,0.6951219512195123,0.7538913211265328,0.41935483870967744,,0.008295355584751137,0.9364341085271318,0.4903818128825415,0.917979731938542
+W6,AnnoMI client talk type,W2 frozen + W5 cWGAN-GP minority synthesis,0.5273078934222727,0.6151761517615176,0.7274944716937158,0.4551971326164875,,0.005790487270790091,0.8728682170542635,0.3405111295695,0.9174949805976466
+W6,AnnoMI client talk type,TF-IDF + LR (scratch),0.5409854151890792,0.6300813008130082,0.7701994162901057,0.3655913978494624,,,0.9100775193798449,0.3695652173913043,0.9086687306501547
+W6,AnnoMI client talk type,BiGRU (scratch),0.5077589857245058,0.6300813008130081,0.7373443171990032,0.2939068100358423,,0.012965848336488197,0.910594315245478,0.33914598703331095,0.9001550678799303
+Published,AnnoMI client talk type,Wu et al. 2022 (Interspeech): roberta-base fine-tuned,0.53,,,,"5-fold CV, dialogue-exclusive folds, all 133 sessions",,,,
+Published,AnnoMI client talk type,"Wu et al. 2023 (Future Internet) baseline, as reported by Hossain et al. 2024",0.55,,,,per-class numbers attributed inconsistently in the citing paper (Wu 2022b vs 2023a),,,,
+Published,AnnoMI client talk type,"Hossain et al. 2024 (M3TCM): text only, no context",0.57,,,,"5-fold CV stratified by video, 125 sessions with audio, RoBERTa-large embeddings",,,,
+Published,AnnoMI client talk type,"Hossain et al. 2024 (M3TCM): text only, 10-utterance context",0.63,,,,as above,,,,
+Published,AnnoMI client talk type,"Hossain et al. 2024 (M3TCM): text + audio, multi-task, context",0.66,,,,"as above, multimodal",,,,
+Human,AnnoMI client talk type,"Expert annotator vs majority of 9 others (this work, 212 utterances)",0.719,,,,Fleiss kappa 0.467 (Wu et al. 2022 report 0.47),,,,

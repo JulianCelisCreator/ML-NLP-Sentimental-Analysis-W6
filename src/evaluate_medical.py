@@ -248,6 +248,162 @@ def figures(pred: pd.DataFrame, name: str, fig_dir: Path) -> None:
     fig.tight_layout(); fig.savefig(fig_dir / "confusion_calibration.png", dpi=130); plt.close(fig)
 
 
+# ------------------------------------------------------------------ calibration
+def fit_temperature(proba_val: np.ndarray, y_val: np.ndarray) -> float:
+    """Temperature T minimising validation NLL of softmax(log p / T) (Guo et al., 2017).
+
+    log p equals the logits up to a per-row constant, which softmax ignores, so saved probabilities suffice.
+    """
+    from scipy.optimize import minimize_scalar
+    logits = np.log(np.clip(proba_val, 1e-12, 1))
+
+    def nll(t):
+        z = logits / t
+        z = z - z.max(1, keepdims=True)
+        logp = z - np.log(np.exp(z).sum(1, keepdims=True))
+        return -logp[np.arange(len(y_val)), y_val].mean()
+
+    return float(minimize_scalar(nll, bounds=(0.05, 10.0), method="bounded").x)
+
+
+def apply_temperature(proba: np.ndarray, t: float) -> np.ndarray:
+    z = np.log(np.clip(proba, 1e-12, 1)) / t
+    z = z - z.max(1, keepdims=True)
+    e = np.exp(z)
+    return e / e.sum(1, keepdims=True)
+
+
+def calibration_section(pred: pd.DataFrame, fig_dir: Path) -> tuple[str, dict]:
+    val, test = pred[pred.split == "validate"], pred[pred.split == "test"]
+    t = fit_temperature(val[PROBA_COLS].to_numpy(), val.y_true.to_numpy())
+    yt, pt = test.y_true.to_numpy(), test[PROBA_COLS].to_numpy()
+    pc = apply_temperature(pt, t)
+    before, after = summary_metrics(yt, pt.argmax(1), pt), summary_metrics(yt, pc.argmax(1), pc)
+    res = {"temperature": t, "ece_before": before["ece"], "ece_after": after["ece"], "nll_before": before["nll"],
+           "nll_after": after["nll"], "macro_f1": before["macro_f1"]}
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4), sharey=True)
+    bins = np.linspace(0, 1, 11)
+    for ax, (name, p) in zip(axes, (("before", pt), (f"after (T = {t:.2f})", pc))):
+        conf, correct = p.max(1), p.argmax(1) == yt
+        idx = np.clip(np.digitize(conf, bins) - 1, 0, 9)
+        acc = [correct[idx == b].mean() if np.any(idx == b) else np.nan for b in range(10)]
+        ax.bar((bins[:-1] + bins[1:]) / 2, acc, width=0.09, color="#4f81bd", alpha=0.7)
+        ax.plot([0, 1], [0, 1], "k--", lw=0.8)
+        ax.set(xlabel="confidence", title=f"{name}: ECE {expected_calibration_error(yt, p):.3f}")
+    axes[0].set_ylabel("accuracy")
+    fig.suptitle("Temperature scaling fitted on validation, evaluated on test", fontsize=10)
+    fig.tight_layout(); fig.savefig(fig_dir / "temperature_scaling.png", dpi=130); plt.close(fig)
+    text = (f"\n## Calibration (temperature scaling)\n\nT = {t:.2f} fitted on validation NLL. On test, ECE goes from "
+            f"{before['ece']:.3f} to {after['ece']:.3f} and NLL from {before['nll']:.3f} to {after['nll']:.3f}; "
+            f"the decisions (argmax) and macro-F1 ({before['macro_f1']:.3f}) do not change.\n")
+    return text, res
+
+
+# ------------------------------------------------------------------ session level
+def session_level(pred: pd.DataFrame, fig_dir: Path) -> tuple[str, dict]:
+    """Per-session change-talk ratio change / (change + sustain): expert labels vs model estimate.
+
+    The model estimate sums the predicted probabilities (expected counts), which is less noisy than counting
+    argmax decisions. This is the quantity an MI supervisor would look at.
+    """
+    test = pred[pred.split == "test"]
+    g = test.groupby("transcript_id")
+    sess = pd.DataFrame({
+        "n": g.size(), "quality": g.mi_quality.first(),
+        "true_change": g.apply(lambda d: (d.y_true == 2).sum()), "true_sustain": g.apply(lambda d: (d.y_true == 0).sum()),
+        "pred_change": g.p_change.sum(), "pred_sustain": g.p_sustain.sum()})
+    sess = sess[(sess.true_change + sess.true_sustain) > 0]
+    sess["true_ratio"] = sess.true_change / (sess.true_change + sess.true_sustain)
+    sess["pred_ratio"] = sess.pred_change / (sess.pred_change + sess.pred_sustain)
+    from scipy.stats import pearsonr, spearmanr
+    rho, p_rho = spearmanr(sess.true_ratio, sess.pred_ratio)
+    r, _ = pearsonr(sess.true_ratio, sess.pred_ratio)
+    mae = float((sess.true_ratio - sess.pred_ratio).abs().mean())
+    fig, ax = plt.subplots(figsize=(5.2, 4.6))
+    for q, col in (("high", "#4f81bd"), ("low", "#c0504d")):
+        part = sess[sess.quality == q]
+        ax.scatter(part.true_ratio, part.pred_ratio, s=20 + part.n, color=col, alpha=0.7, label=f"{q}-quality MI")
+    ax.plot([0, 1], [0, 1], "k--", lw=0.8)
+    ax.set(xlabel="expert % change talk  change / (change + sustain)", ylabel="model estimate",
+           title=f"Test sessions (n={len(sess)}): Spearman {rho:.2f}, MAE {mae:.2f}")
+    ax.legend(fontsize=8)
+    fig.tight_layout(); fig.savefig(fig_dir / "session_change_ratio.png", dpi=130); plt.close(fig)
+    res = {"n_sessions": int(len(sess)), "spearman": float(rho), "spearman_p": float(p_rho), "pearson": float(r), "mae": mae}
+    text = (f"\n## Session level: % change talk\n\nAcross {len(sess)} test sessions, the model's expected change-talk ratio "
+            f"tracks the expert ratio with Spearman rho = {rho:.2f} (p = {p_rho:.3f}), Pearson r = {r:.2f}, mean absolute "
+            f"error {mae:.2f}. Session-level aggregates are the intended output for MI supervision.\n")
+    return text, res
+
+
+# ------------------------------------------------------------------ master table
+def master_table(runs: pd.DataFrame, table: pd.DataFrame) -> str:
+    """W1-W5 (Disneyland) + W6 configurations + published AnnoMI baselines + human agreement, and a second table
+    with clinical metrics of the main W6 models at several operating points (thresholds chosen on validation)."""
+    prev = json.loads((ROOT / "runs" / "workshop6" / "previous_results.json").read_text())["rows"]
+    rows = []
+    for r in prev:
+        if r["workshop"] in ("W1", "W2", "W4", "W5"):
+            rows.append({"workshop": r["workshop"], "domain": "Disneyland reviews (3-class sentiment)", "method": r["model"],
+                         "macro-F1": r.get("macro_f1"), "accuracy": r.get("accuracy"), "AUC": r.get("auc_roc"),
+                         "negative/sustain sensitivity": r.get("negative_recall")})
+        elif r["workshop"] == "W3":
+            rows.append({"workshop": "W3", "domain": "Disneyland visitor dialogue (RL)", "method": r["model"],
+                         "note": f"satisfied {r['satisfied_rate']:.1%}, complaints resolved {r['complaints_resolved']:.1%}"})
+    key = [("w2_zero_shot_ctx1", "W2 Disneyland RoBERTa, zero-shot"), ("w2_head_ctx1", "W2 RoBERTa, frozen encoder"),
+           ("w2_partial4_ctx1", "W2 RoBERTa, top-4 layers"), ("w2_full_ctx1", "W2 RoBERTa, full fine-tune"),
+           ("w2_full_ctx0", "W2 RoBERTa, full fine-tune, no context"), ("rbase_full_ctx1", "roberta-base, full fine-tune"),
+           ("rbase_full_ctx0", "roberta-base, full fine-tune, no context (SELECTED)"),
+           ("w2_head_ctx1_bal-gan", "W2 frozen + W5 cWGAN-GP minority synthesis"), ("scratch_tfidf_lr", "TF-IDF + LR (scratch)"),
+           ("scratch_bigru", "BiGRU (scratch)")]
+    for fam, label in key:
+        if fam not in table.index:
+            continue
+        t = table.loc[fam]
+        sd = t.get("test_macro_f1_std")
+        rows.append({"workshop": "W6", "domain": "AnnoMI client talk type", "method": label,
+                     "macro-F1": t["test_macro_f1_mean"], "macro-F1 std": sd if pd.notna(sd) else None,
+                     "accuracy": t["test_accuracy_mean"], "AUC": t["test_macro_roc_auc_mean"],
+                     "negative/sustain sensitivity": t["test_sustain_sensitivity_mean"],
+                     "sustain specificity": t["test_sustain_specificity_mean"], "sustain PPV": t["test_sustain_ppv_mean"],
+                     "sustain NPV": t["test_sustain_npv_mean"]})
+    for r in prev:
+        if r["workshop"] in ("Published", "Human"):
+            rows.append({"workshop": r["workshop"], "domain": "AnnoMI client talk type", "method": r["model"],
+                         "macro-F1": r["macro_f1"], "note": r.get("protocol", "")})
+    mt = pd.DataFrame(rows)
+    mt.to_csv(OUT / "master_table.csv", index=False)
+
+    # Clinical metrics at several operating points for the main W6 models (seed ensembles).
+    op_rows = []
+    for fam, label in key:
+        if fam not in table.index:
+            continue
+        p = pooled_predictions(runs, fam)
+        val, test = p[p.split == "validate"], p[p.split == "test"]
+        for c, cname in ((0, "sustain"), (2, "change")):
+            sweep = threshold_sweep(val.y_true.to_numpy(), val[PROBA_COLS[c]].to_numpy(), c)
+            picks = operating_points(sweep, min_sensitivity=0.80, min_specificity=0.90)
+            thresholds = {"argmax": None, **{k: float(v.threshold) for k, v in picks.iterrows() if k != "best_f1"}}
+            for name, thr in thresholds.items():
+                flag = (test.y_pred.to_numpy() == c) if thr is None else (test[PROBA_COLS[c]].to_numpy() >= thr)
+                from .medical_metrics import binary_clinical
+                m = binary_clinical(test.y_true.to_numpy() == c, flag)
+                op_rows.append({"method": label, "detector": cname, "operating point": name,
+                                "threshold": "argmax" if thr is None else round(thr, 2),
+                                **{k: m[k] for k in ("sensitivity", "specificity", "ppv", "npv", "flag_rate")}})
+    ops = pd.DataFrame(op_rows)
+    ops.to_csv(OUT / "master_operating_points.csv", index=False)
+    md = ["# Master comparison table (W1-W6, published baselines, human agreement)", "",
+          "Disneyland rows (W1-W5) are a different task and dataset: they show where the techniques come from, not a "
+          "like-for-like comparison. W6 rows are test means over 3 seeds; published AnnoMI numbers use 5-fold "
+          "cross-validation, so they are indicative.", "", mt.round(3).astype(object).where(mt.notna(), "—").to_markdown(index=False), "",
+          "## Clinical metrics at several operating points (W6, seed ensembles, thresholds chosen on validation)", "",
+          ops.round(3).to_markdown(index=False), ""]
+    text = "\n".join(md)
+    (OUT / "master_table.md").write_text(text)
+    return text
+
+
 def comparison_figure(table: pd.DataFrame, fig_dir: Path) -> None:
     t = table.sort_values("test_macro_f1_mean")
     fig, ax = plt.subplots(figsize=(9, 0.38 * len(t) + 1))
@@ -287,8 +443,15 @@ def main() -> None:
         m = summary_metrics(te.y_true, te.y_pred, te[PROBA_COLS].to_numpy())
         text += f"\n## Seed ensemble\n\nAveraging the probabilities of the {(runs.family == best_family).sum()} seeds: " \
                 f"test macro-F1 {m['macro_f1']:.3f}, sustain F1 {m['sustain_f1']:.3f}, change F1 {m['change_f1']:.3f}, ECE {m['ece']:.3f}.\n"
+    ens_best = pooled_predictions(runs, best_family)
+    cal_text, cal = calibration_section(ens_best, fig_dir)
+    ses_text, ses = session_level(ens_best, fig_dir)
+    text += "\n(Calibration and session-level analyses below use the seed ensemble.)\n" + cal_text + ses_text
     (OUT / "clinical_final.md").write_text(text)
+    (OUT / "extra_analyses.json").write_text(json.dumps({"calibration": cal, "session_level": ses}, indent=1))
+    print(cal, ses)
     figures(pred, rep, fig_dir)
+    master_table(runs, table)
 
     # Paired comparisons on the test set (same utterances), cluster bootstrap over transcripts.
     ref = "w2_full_ctx1"
