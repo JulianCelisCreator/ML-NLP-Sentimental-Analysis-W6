@@ -1,0 +1,86 @@
+{
+ "run": "scratch_tfidf_lr",
+ "config": {
+  "model": "tfidf_lr",
+  "C": 0.5,
+  "n_context": 1,
+  "seed": 42
+ },
+ "history": [
+  {
+   "C": 0.25,
+   "val_macro_f1": 0.5003030867569082
+  },
+  {
+   "C": 0.5,
+   "val_macro_f1": 0.5169673196440767
+  },
+  {
+   "C": 1,
+   "val_macro_f1": 0.5062732735274205
+  },
+  {
+   "C": 2,
+   "val_macro_f1": 0.5101441660930541
+  },
+  {
+   "C": 4,
+   "val_macro_f1": 0.5027777777777778
+  },
+  {
+   "C": 8,
+   "val_macro_f1": 0.5024058303235466
+  }
+ ],
+ "validate": {
+  "macro_f1": 0.5169673196440767,
+  "weighted_f1": 0.6371438627155286,
+  "accuracy": 0.6177658142664872,
+  "cohen_kappa": 0.32283302846506845,
+  "sustain_f1": 0.30687830687830686,
+  "sustain_sensitivity": 0.3670886075949367,
+  "sustain_specificity": 0.8780120481927711,
+  "sustain_ppv": 0.2636363636363636,
+  "sustain_npv": 0.9210110584518167,
+  "neutral_f1": 0.7416762342135478,
+  "neutral_sensitivity": 0.6687370600414079,
+  "neutral_specificity": 0.75,
+  "neutral_ppv": 0.8324742268041238,
+  "neutral_npv": 0.5492957746478874,
+  "change_f1": 0.5023474178403756,
+  "change_sensitivity": 0.5911602209944752,
+  "change_specificity": 0.7544483985765125,
+  "change_ppv": 0.43673469387755104,
+  "change_npv": 0.8514056224899599,
+  "macro_roc_auc": 0.7291351286958078,
+  "macro_pr_auc": 0.5272289937868533,
+  "ece": 0.0957951907813838,
+  "nll": 0.8858836421326206
+ },
+ "test": {
+  "macro_f1": 0.5409854151890792,
+  "weighted_f1": 0.6381784060053436,
+  "accuracy": 0.6300813008130082,
+  "cohen_kappa": 0.33435093318531883,
+  "sustain_f1": 0.3675675675675676,
+  "sustain_sensitivity": 0.3655913978494624,
+  "sustain_specificity": 0.9100775193798449,
+  "sustain_ppv": 0.3695652173913043,
+  "sustain_npv": 0.9086687306501547,
+  "neutral_f1": 0.7397260273972602,
+  "neutral_sensitivity": 0.6967741935483871,
+  "neutral_specificity": 0.6813186813186813,
+  "neutral_ppv": 0.7883211678832117,
+  "neutral_npv": 0.5688073394495413,
+  "change_f1": 0.5156626506024096,
+  "change_sensitivity": 0.5944444444444444,
+  "change_specificity": 0.7706093189964157,
+  "change_ppv": 0.4553191489361702,
+  "change_npv": 0.8548707753479126,
+  "macro_roc_auc": 0.7701994162901057,
+  "macro_pr_auc": 0.5723455408274806,
+  "ece": 0.08835403428500348,
+  "nll": 0.8429151977160368
+ },
+ "minutes": 0.6000356793403625
+}
