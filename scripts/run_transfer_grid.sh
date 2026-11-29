@@ -4,7 +4,7 @@
 set -u
 cd "$(dirname "$0")/.."
 # Training needs torch; the Workshop 2 environment has the ROCm GPU build (see pyproject.toml).
-PYTHON="${PYTHON:-../segundo_taller/.venv/bin/python}"
+PYTHON="${PYTHON:-$(cd ../segundo_taller && pwd)/.venv/bin/python}"
 PY="env -u VIRTUAL_ENV $PYTHON -m src.transfer"
 RUNS=runs/workshop6/transfer
 SEEDS="${SEEDS:-42 43 44}"

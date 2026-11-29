@@ -71,7 +71,7 @@ class TransferConfig:
     max_text_tokens: int = 96       # the client utterance keeps at least this many tokens
     batch_size: int = 16
     eval_batch_size: int = 64
-    epochs: int = 3
+    epochs: int = 6
     lr: float = 2e-5                # encoder learning rate
     head_lr: float = 1e-4           # head learning rate when the encoder is trained too
     head_only_lr: float = 1e-3      # strategy=head
@@ -80,7 +80,7 @@ class TransferConfig:
     warmup_ratio: float = 0.1
     dropout: float = 0.1
     grad_clip: float = 1.0
-    patience: int = 1               # early stopping on validation macro-F1
+    patience: int = 2               # early stopping on validation macro-F1
     seed: int = 42
     limit: int = 0                  # debug: keep only N training utterances
     threads: int = 6
