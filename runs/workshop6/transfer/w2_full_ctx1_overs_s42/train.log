@@ -1,0 +1,28 @@
+[20:52:39] run w2_full_ctx1_overs_s42 on cuda (AMD Radeon RX 9060 XT): {"init": "w2", "strategy": "full", "unfreeze_layers": 4, "n_context": 1, "nonverbal": "keep", "fillers": true, "balance": "oversample", "max_len": 128, "max_text_tokens": 96, "batch_size": 16, "eval_batch_size": 64, "epochs": 6, "lr": 2e-05, "head_lr": 0.0001, "head_only_lr": 0.001, "head_only_epochs": 60, "weight_decay": 0.01, "warmup_ratio": 0.1, "dropout": 0.1, "grad_clip": 1.0, "patience": 2, "seed": 42, "limit": 0, "threads": 6, "device": "auto", "bf16": true, "save_checkpoint": false, "run_name": "w2_full_ctx1_overs_s42"}
+[20:52:41] sizes: train 3336, validate 743, test 738
+[20:52:42] trainable params: encoder 124,645,632 + head 2,307; 209 steps/epoch
+[20:52:48]   epoch 1 step 50/209 loss 1.3988 (6s)
+[20:52:52]   epoch 1 step 100/209 loss 1.0261 (10s)
+[20:52:57]   epoch 1 step 150/209 loss 0.9533 (14s)
+[20:53:01]   epoch 1 step 200/209 loss 0.8575 (18s)
+[20:53:02] epoch 1: train loss 1.0479  val macro-F1 0.5054 (sustain 0.301, change 0.503)  train 19.0s + val 0.5s
+[20:53:06]   epoch 2 step 50/209 loss 0.7402 (4s)
+[20:53:10]   epoch 2 step 100/209 loss 0.6692 (8s)
+[20:53:14]   epoch 2 step 150/209 loss 0.6444 (12s)
+[20:53:18]   epoch 2 step 200/209 loss 0.5367 (16s)
+[20:53:19] epoch 2: train loss 0.6444  val macro-F1 0.4826 (sustain 0.356, change 0.432)  train 17.0s + val 0.5s
+[20:53:24]   epoch 3 step 50/209 loss 0.4185 (4s)
+[20:53:28]   epoch 3 step 100/209 loss 0.4775 (8s)
+[20:53:32]   epoch 3 step 150/209 loss 0.3849 (12s)
+[20:53:36]   epoch 3 step 200/209 loss 0.3780 (16s)
+[20:53:37] epoch 3: train loss 0.4141  val macro-F1 0.4973 (sustain 0.365, change 0.456)  train 17.0s + val 0.5s
+[20:53:41]   epoch 4 step 50/209 loss 0.3299 (4s)
+[20:53:45]   epoch 4 step 100/209 loss 0.2968 (8s)
+[20:53:49]   epoch 4 step 150/209 loss 0.3055 (12s)
+[20:53:53]   epoch 4 step 200/209 loss 0.2992 (16s)
+[20:53:54] epoch 4: train loss 0.3072  val macro-F1 0.4730 (sustain 0.309, change 0.424)  train 16.9s + val 0.5s
+[20:53:54] early stopping
+[20:53:55] validate: macro-F1 0.5054  acc 0.6057  sustain sens 0.291  change sens 0.635
+[20:53:55] test: macro-F1 0.5614  acc 0.6504  sustain sens 0.344  change sens 0.678
+[20:53:56] timing: data_prep_s 1.35, model_load_s 1.45, train_s 69.90, validation_s 1.82, epochs_run 4.00, best_epoch 1.00, s_per_epoch_mean 17.47, steps_per_epoch 209.00, train_samples_per_s 190.90, batched_ms_per_utterance 0.59, batched_utterances_per_s 1703.76, single_latency_ms_median 6.90, single_latency_ms_p95 7.53, peak_gpu_memory_mb 3519.40
+[20:53:56] done in 1.3 min

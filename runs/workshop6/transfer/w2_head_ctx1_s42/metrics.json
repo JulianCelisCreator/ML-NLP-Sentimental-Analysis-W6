@@ -1,0 +1,213 @@
+{
+ "run": "w2_head_ctx1_s42",
+ "config": {
+  "init": "w2",
+  "strategy": "head",
+  "unfreeze_layers": 4,
+  "n_context": 1,
+  "nonverbal": "keep",
+  "fillers": true,
+  "balance": "weights",
+  "max_len": 128,
+  "max_text_tokens": 96,
+  "batch_size": 16,
+  "eval_batch_size": 64,
+  "epochs": 6,
+  "lr": 2e-05,
+  "head_lr": 0.0001,
+  "head_only_lr": 0.001,
+  "head_only_epochs": 60,
+  "weight_decay": 0.01,
+  "warmup_ratio": 0.1,
+  "dropout": 0.1,
+  "grad_clip": 1.0,
+  "patience": 2,
+  "seed": 42,
+  "limit": 0,
+  "threads": 6,
+  "device": "auto",
+  "bf16": true,
+  "save_checkpoint": false,
+  "run_name": "w2_head_ctx1_s42"
+ },
+ "trainable_params": 2307,
+ "history": [
+  {
+   "epoch": 1,
+   "val_macro_f1": 0.3985620862412478,
+   "train_loss": 0.9021681547164917
+  },
+  {
+   "epoch": 2,
+   "val_macro_f1": 0.4407609640304309,
+   "train_loss": 0.7884818315505981
+  },
+  {
+   "epoch": 3,
+   "val_macro_f1": 0.4604421184804388,
+   "train_loss": 0.7211818695068359
+  },
+  {
+   "epoch": 4,
+   "val_macro_f1": 0.441302136460964,
+   "train_loss": 1.539443850517273
+  },
+  {
+   "epoch": 5,
+   "val_macro_f1": 0.4797175055879343,
+   "train_loss": 0.871362566947937
+  },
+  {
+   "epoch": 6,
+   "val_macro_f1": 0.48619786693915534,
+   "train_loss": 1.0846487283706665
+  },
+  {
+   "epoch": 7,
+   "val_macro_f1": 0.4758865937941676,
+   "train_loss": 0.825491726398468
+  },
+  {
+   "epoch": 8,
+   "val_macro_f1": 0.4922852193984668,
+   "train_loss": 0.5696923136711121
+  },
+  {
+   "epoch": 9,
+   "val_macro_f1": 0.486488904843066,
+   "train_loss": 0.866777241230011
+  },
+  {
+   "epoch": 10,
+   "val_macro_f1": 0.46697872401619245,
+   "train_loss": 0.7264133095741272
+  },
+  {
+   "epoch": 11,
+   "val_macro_f1": 0.49459555119932475,
+   "train_loss": 0.7727331519126892
+  },
+  {
+   "epoch": 12,
+   "val_macro_f1": 0.4372799251259624,
+   "train_loss": 0.9468607306480408
+  },
+  {
+   "epoch": 13,
+   "val_macro_f1": 0.4502251423745571,
+   "train_loss": 0.8989769220352173
+  },
+  {
+   "epoch": 14,
+   "val_macro_f1": 0.48975006545825756,
+   "train_loss": 1.0622118711471558
+  },
+  {
+   "epoch": 15,
+   "val_macro_f1": 0.48365542534425154,
+   "train_loss": 0.4319181740283966
+  },
+  {
+   "epoch": 16,
+   "val_macro_f1": 0.48548365775308105,
+   "train_loss": 0.8545727133750916
+  },
+  {
+   "epoch": 17,
+   "val_macro_f1": 0.4813052269740168,
+   "train_loss": 0.5748178362846375
+  },
+  {
+   "epoch": 18,
+   "val_macro_f1": 0.4934302867629887,
+   "train_loss": 0.9626920223236084
+  },
+  {
+   "epoch": 19,
+   "val_macro_f1": 0.49194576560597086,
+   "train_loss": 0.9022062420845032
+  },
+  {
+   "epoch": 20,
+   "val_macro_f1": 0.4681610582429468,
+   "train_loss": 1.1649225950241089
+  },
+  {
+   "epoch": 21,
+   "val_macro_f1": 0.46709722501171586,
+   "train_loss": 1.4386049509048462
+  }
+ ],
+ "validate": {
+  "macro_f1": 0.49573717997746264,
+  "weighted_f1": 0.5983022678906523,
+  "accuracy": 0.5787348586810229,
+  "cohen_kappa": 0.26597248963153275,
+  "sustain_f1": 0.3314285714285714,
+  "sustain_sensitivity": 0.3670886075949367,
+  "sustain_specificity": 0.8990963855421686,
+  "sustain_ppv": 0.3020833333333333,
+  "sustain_npv": 0.9227202472952086,
+  "neutral_f1": 0.6925795053003534,
+  "neutral_sensitivity": 0.6086956521739131,
+  "neutral_specificity": 0.7230769230769231,
+  "neutral_ppv": 0.8032786885245902,
+  "neutral_npv": 0.4986737400530504,
+  "change_f1": 0.4632034632034632,
+  "change_sensitivity": 0.5911602209944752,
+  "change_specificity": 0.6903914590747331,
+  "change_ppv": 0.3807829181494662,
+  "change_npv": 0.8398268398268398,
+  "macro_roc_auc": 0.7144780950312078,
+  "macro_pr_auc": 0.4992919384772578,
+  "ece": 0.03905287372953638,
+  "nll": 0.9016328454017639
+ },
+ "test": {
+  "macro_f1": 0.5432080770166475,
+  "weighted_f1": 0.6368489640948959,
+  "accuracy": 0.6287262872628726,
+  "cohen_kappa": 0.3323494160880376,
+  "sustain_f1": 0.3804347826086956,
+  "sustain_sensitivity": 0.3763440860215054,
+  "sustain_specificity": 0.9131782945736434,
+  "sustain_ppv": 0.38461538461538464,
+  "sustain_npv": 0.910355486862442,
+  "neutral_f1": 0.736,
+  "neutral_sensitivity": 0.6924731182795699,
+  "neutral_specificity": 0.6776556776556777,
+  "neutral_ppv": 0.7853658536585366,
+  "neutral_npv": 0.5640243902439024,
+  "change_f1": 0.513189448441247,
+  "change_sensitivity": 0.5944444444444444,
+  "change_specificity": 0.7670250896057348,
+  "change_ppv": 0.45147679324894513,
+  "change_npv": 0.8542914171656687,
+  "macro_roc_auc": 0.7656247853172085,
+  "macro_pr_auc": 0.5686060780540038,
+  "ece": 0.05837841965964818,
+  "nll": 0.8285972476005554
+ },
+ "minutes": 0.5257053335507711,
+ "timing": {
+  "data_prep_s": 1.2111761500000284,
+  "model_load_s": 1.3958943380002893,
+  "feature_extraction_s": 24.727771087000292,
+  "train_s": 1.1251279200005229,
+  "epochs_run": 21,
+  "best_epoch": 11,
+  "s_per_epoch_mean": 0.0535775200000249,
+  "batched_ms_per_utterance": 0.5907811910564673,
+  "batched_utterances_per_s": 1692.6740646765434,
+  "single_latency_ms_median": 6.785182999919925,
+  "single_latency_ms_p95": 7.621024549916908,
+  "peak_gpu_memory_mb": 931.87158203125
+ },
+ "hardware": {
+  "device": "cuda",
+  "device_name": "AMD Radeon RX 9060 XT",
+  "torch": "2.14.1+rocm7.2",
+  "cpu_threads": 6,
+  "bf16_autocast": true
+ }
+}

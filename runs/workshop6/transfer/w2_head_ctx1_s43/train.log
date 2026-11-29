@@ -1,0 +1,8 @@
+[20:33:09] run w2_head_ctx1_s43 on cuda (AMD Radeon RX 9060 XT): {"init": "w2", "strategy": "head", "unfreeze_layers": 4, "n_context": 1, "nonverbal": "keep", "fillers": true, "balance": "weights", "max_len": 128, "max_text_tokens": 96, "batch_size": 16, "eval_batch_size": 64, "epochs": 6, "lr": 2e-05, "head_lr": 0.0001, "head_only_lr": 0.001, "head_only_epochs": 60, "weight_decay": 0.01, "warmup_ratio": 0.1, "dropout": 0.1, "grad_clip": 1.0, "patience": 2, "seed": 43, "limit": 0, "threads": 6, "device": "auto", "bf16": true, "save_checkpoint": false, "run_name": "w2_head_ctx1_s43"}
+[20:33:11] sizes: train 3336, validate 743, test 738
+[20:33:37] cached features in 24.9s
+[20:33:38] head-only: best val macro-F1 0.4932 after 24 epochs (1.3s)
+[20:33:40] validate: macro-F1 0.4902  acc 0.5882  sustain sens 0.304  change sens 0.580
+[20:33:40] test: macro-F1 0.5304  acc 0.6382  sustain sens 0.280  change sens 0.594
+[20:33:41] timing: data_prep_s 1.10, model_load_s 1.46, feature_extraction_s 24.87, train_s 1.30, epochs_run 24.00, best_epoch 14.00, s_per_epoch_mean 0.05, batched_ms_per_utterance 0.59, batched_utterances_per_s 1697.45, single_latency_ms_median 6.73, single_latency_ms_p95 7.43, peak_gpu_memory_mb 931.87
+[20:33:41] done in 0.5 min

@@ -80,7 +80,7 @@ def family_of(run: str) -> str:
 
 def load_runs() -> pd.DataFrame:
     rows = []
-    for path in sorted(RUNS.glob("*/metrics.json")):
+    for path in sorted(p for p in RUNS.glob("*/metrics.json") if not p.parent.name.startswith("final_")):
         rec = json.loads(path.read_text())
         row = {"run": rec["run"], "family": family_of(rec["run"]), "minutes": rec.get("minutes", np.nan),
                "trainable_params": rec.get("trainable_params", rec.get("config", {}).get("trainable_params", np.nan))}

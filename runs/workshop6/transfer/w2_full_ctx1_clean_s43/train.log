@@ -1,0 +1,37 @@
+[20:57:50] run w2_full_ctx1_clean_s43 on cuda (AMD Radeon RX 9060 XT): {"init": "w2", "strategy": "full", "unfreeze_layers": 4, "n_context": 1, "nonverbal": "drop", "fillers": false, "balance": "weights", "max_len": 128, "max_text_tokens": 96, "batch_size": 16, "eval_batch_size": 64, "epochs": 6, "lr": 2e-05, "head_lr": 0.0001, "head_only_lr": 0.001, "head_only_epochs": 60, "weight_decay": 0.01, "warmup_ratio": 0.1, "dropout": 0.1, "grad_clip": 1.0, "patience": 2, "seed": 43, "limit": 0, "threads": 6, "device": "auto", "bf16": true, "save_checkpoint": false, "run_name": "w2_full_ctx1_clean_s43"}
+[20:57:51] sizes: train 3336, validate 743, test 738
+[20:57:53] trainable params: encoder 124,645,632 + head 2,307; 209 steps/epoch
+[20:57:59]   epoch 1 step 50/209 loss 1.3082 (6s)
+[20:58:02]   epoch 1 step 100/209 loss 1.1104 (10s)
+[20:58:06]   epoch 1 step 150/209 loss 1.0608 (14s)
+[20:58:10]   epoch 1 step 200/209 loss 0.9821 (18s)
+[20:58:12] epoch 1: train loss 1.1134  val macro-F1 0.4845 (sustain 0.343, change 0.367)  train 18.5s + val 0.4s
+[20:58:16]   epoch 2 step 50/209 loss 0.8864 (4s)
+[20:58:20]   epoch 2 step 100/209 loss 0.8824 (8s)
+[20:58:24]   epoch 2 step 150/209 loss 0.7295 (12s)
+[20:58:28]   epoch 2 step 200/209 loss 0.8625 (16s)
+[20:58:29] epoch 2: train loss 0.8452  val macro-F1 0.4793 (sustain 0.250, change 0.508)  train 16.5s + val 0.4s
+[20:58:33]   epoch 3 step 50/209 loss 0.6679 (4s)
+[20:58:37]   epoch 3 step 100/209 loss 0.5397 (8s)
+[20:58:41]   epoch 3 step 150/209 loss 0.5978 (12s)
+[20:58:45]   epoch 3 step 200/209 loss 0.6892 (16s)
+[20:58:46] epoch 3: train loss 0.6270  val macro-F1 0.4757 (sustain 0.307, change 0.473)  train 16.6s + val 0.4s
+[20:58:50]   epoch 4 step 50/209 loss 0.4224 (4s)
+[20:58:54]   epoch 4 step 100/209 loss 0.3838 (8s)
+[20:58:58]   epoch 4 step 150/209 loss 0.3885 (12s)
+[20:59:02]   epoch 4 step 200/209 loss 0.3725 (16s)
+[20:59:03] epoch 4: train loss 0.3962  val macro-F1 0.5085 (sustain 0.318, change 0.462)  train 16.6s + val 0.4s
+[20:59:07]   epoch 5 step 50/209 loss 0.2237 (4s)
+[20:59:11]   epoch 5 step 100/209 loss 0.2796 (8s)
+[20:59:14]   epoch 5 step 150/209 loss 0.2568 (12s)
+[20:59:18]   epoch 5 step 200/209 loss 0.2121 (15s)
+[20:59:20] epoch 5: train loss 0.2448  val macro-F1 0.4874 (sustain 0.233, change 0.486)  train 16.1s + val 0.4s
+[20:59:23]   epoch 6 step 50/209 loss 0.1631 (4s)
+[20:59:27]   epoch 6 step 100/209 loss 0.1327 (8s)
+[20:59:31]   epoch 6 step 150/209 loss 0.2155 (12s)
+[20:59:35]   epoch 6 step 200/209 loss 0.2034 (16s)
+[20:59:36] epoch 6: train loss 0.1835  val macro-F1 0.4964 (sustain 0.281, change 0.465)  train 16.3s + val 0.4s
+[20:59:37] validate: macro-F1 0.5085  acc 0.6245  sustain sens 0.354  change sens 0.470
+[20:59:37] test: macro-F1 0.5421  acc 0.6572  sustain sens 0.376  change sens 0.433
+[20:59:39] timing: data_prep_s 1.14, model_load_s 1.49, train_s 100.59, validation_s 2.63, epochs_run 6.00, best_epoch 4.00, s_per_epoch_mean 16.77, steps_per_epoch 209.00, train_samples_per_s 198.98, batched_ms_per_utterance 0.57, batched_utterances_per_s 1743.48, single_latency_ms_median 6.80, single_latency_ms_p95 7.35, peak_gpu_memory_mb 3523.42
+[20:59:39] done in 1.8 min

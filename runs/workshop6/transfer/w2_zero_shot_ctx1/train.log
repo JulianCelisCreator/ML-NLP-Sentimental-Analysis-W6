@@ -1,0 +1,6 @@
+[20:26:57] run w2_zero_shot_ctx1 on cuda (AMD Radeon RX 9060 XT): {"init": "w2", "strategy": "zero_shot", "unfreeze_layers": 4, "n_context": 1, "nonverbal": "keep", "fillers": true, "balance": "weights", "max_len": 128, "max_text_tokens": 96, "batch_size": 16, "eval_batch_size": 64, "epochs": 6, "lr": 2e-05, "head_lr": 0.0001, "head_only_lr": 0.001, "head_only_epochs": 60, "weight_decay": 0.01, "warmup_ratio": 0.1, "dropout": 0.1, "grad_clip": 1.0, "patience": 2, "seed": 42, "limit": 0, "threads": 6, "device": "auto", "bf16": true, "save_checkpoint": false, "run_name": "w2_zero_shot_ctx1"}
+[20:26:58] sizes: train 3336, validate 743, test 738
+[20:27:01] validate: macro-F1 0.2778  acc 0.3634  sustain sens 0.076  change sens 0.398
+[20:27:01] test: macro-F1 0.3342  acc 0.4133  sustain sens 0.108  change sens 0.511
+[20:27:03] timing: data_prep_s 1.08, model_load_s 1.40, batched_ms_per_utterance 0.60, batched_utterances_per_s 1676.56, single_latency_ms_median 7.00, single_latency_ms_p95 7.78, peak_gpu_memory_mb 1028.89
+[20:27:03] done in 0.1 min

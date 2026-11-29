@@ -1,0 +1,8 @@
+[20:39:46] run rbase_head_ctx1_s44 on cuda (AMD Radeon RX 9060 XT): {"init": "roberta-base", "strategy": "head", "unfreeze_layers": 4, "n_context": 1, "nonverbal": "keep", "fillers": true, "balance": "weights", "max_len": 128, "max_text_tokens": 96, "batch_size": 16, "eval_batch_size": 64, "epochs": 6, "lr": 2e-05, "head_lr": 0.0001, "head_only_lr": 0.001, "head_only_epochs": 60, "weight_decay": 0.01, "warmup_ratio": 0.1, "dropout": 0.1, "grad_clip": 1.0, "patience": 2, "seed": 44, "limit": 0, "threads": 6, "device": "auto", "bf16": true, "save_checkpoint": false, "run_name": "rbase_head_ctx1_s44"}
+[20:39:47] sizes: train 3336, validate 743, test 738
+[20:40:13] cached features in 24.7s
+[20:40:16] head-only: best val macro-F1 0.4985 after 56 epochs (3.1s)
+[20:40:17] validate: macro-F1 0.4992  acc 0.5801  sustain sens 0.430  change sens 0.564
+[20:40:18] test: macro-F1 0.5537  acc 0.6436  sustain sens 0.419  change sens 0.578
+[20:40:19] timing: data_prep_s 1.17, model_load_s 0.61, feature_extraction_s 24.69, train_s 3.08, epochs_run 56.00, best_epoch 46.00, s_per_epoch_mean 0.05, batched_ms_per_utterance 0.61, batched_utterances_per_s 1649.72, single_latency_ms_median 6.92, single_latency_ms_p95 7.55, peak_gpu_memory_mb 931.87
+[20:40:19] done in 0.5 min

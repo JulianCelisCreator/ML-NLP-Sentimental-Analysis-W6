@@ -82,5 +82,17 @@
   "ece": 0.08835403428500348,
   "nll": 0.8429151977160368
  },
- "minutes": 0.6000356793403625
+ "minutes": 0.2151830554008484,
+ "timing": {
+  "train_s": 12.502886979998948,
+  "epochs_run": 6,
+  "batched_ms_per_utterance": 0.037867081301139485,
+  "batched_utterances_per_s": 26408.161538711152
+ },
+ "hardware": {
+  "device": "cpu",
+  "device_name": "cpu",
+  "torch": "2.14.1+rocm7.2",
+  "cpu_threads": 6
+ }
 }

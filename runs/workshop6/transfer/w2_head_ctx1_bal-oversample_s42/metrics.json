@@ -1,0 +1,69 @@
+{
+ "run": "w2_head_ctx1_bal-oversample_s42",
+ "config": {
+  "init": "w2",
+  "strategy": "head",
+  "n_context": 1,
+  "balance": "oversample",
+  "seed": 42,
+  "train_size": 6462
+ },
+ "timing": {
+  "train_s": 6.261104829000033
+ },
+ "hardware": {
+  "device": "cuda",
+  "device_name": "AMD Radeon RX 9060 XT",
+  "torch": "2.14.1+rocm7.2"
+ },
+ "validate": {
+  "macro_f1": 0.5128255660328122,
+  "weighted_f1": 0.6251887394639212,
+  "accuracy": 0.6029609690444145,
+  "cohen_kappa": 0.3041215838667073,
+  "sustain_f1": 0.32432432432432434,
+  "sustain_sensitivity": 0.45569620253164556,
+  "sustain_specificity": 0.838855421686747,
+  "sustain_ppv": 0.2517482517482518,
+  "sustain_npv": 0.9283333333333333,
+  "neutral_f1": 0.7256027554535018,
+  "neutral_sensitivity": 0.6542443064182195,
+  "neutral_specificity": 0.7230769230769231,
+  "neutral_ppv": 0.8144329896907216,
+  "neutral_npv": 0.5295774647887324,
+  "change_f1": 0.48854961832061067,
+  "change_sensitivity": 0.5303867403314917,
+  "change_specificity": 0.7935943060498221,
+  "change_ppv": 0.4528301886792453,
+  "change_npv": 0.839924670433145,
+  "macro_roc_auc": 0.7209425305967017,
+  "macro_pr_auc": 0.5086265196478361,
+  "ece": 0.09808583944674937,
+  "nll": 0.9481782913208008
+ },
+ "test": {
+  "macro_f1": 0.5306476552531492,
+  "weighted_f1": 0.6228576725718605,
+  "accuracy": 0.6097560975609756,
+  "cohen_kappa": 0.3117544200505148,
+  "sustain_f1": 0.38983050847457623,
+  "sustain_sensitivity": 0.4946236559139785,
+  "sustain_specificity": 0.8496124031007752,
+  "sustain_ppv": 0.32167832167832167,
+  "sustain_npv": 0.9210084033613445,
+  "neutral_f1": 0.7264367816091953,
+  "neutral_sensitivity": 0.6795698924731183,
+  "neutral_specificity": 0.673992673992674,
+  "neutral_ppv": 0.7802469135802469,
+  "neutral_npv": 0.5525525525525525,
+  "change_f1": 0.4756756756756757,
+  "change_sensitivity": 0.4888888888888889,
+  "change_specificity": 0.8172043010752689,
+  "change_ppv": 0.4631578947368421,
+  "change_npv": 0.8321167883211679,
+  "macro_roc_auc": 0.7340659942831319,
+  "macro_pr_auc": 0.5210958126450017,
+  "ece": 0.08884525408105151,
+  "nll": 0.9381998181343079
+ }
+}
