@@ -235,6 +235,9 @@ def main(checkpoint: Path, steps: int = 128) -> None:
 
     # Qualitative review
     cases = select_cases(full, np.random.default_rng(42))
+    # Human-written interpretations of each case are kept in readings.json so regenerating the cases keeps them.
+    readings_path = OUT_DIR / "readings.json"
+    readings = json.loads(readings_path.read_text()) if readings_path.exists() else {}
     lines = ["# Qualitative review: Integrated Gradients on test utterances", "",
              f"Model: `{checkpoint.name}`. Colours: blue = pushes towards the predicted class, red = against it.", ""]
     for k, case in enumerate(cases.itertuples(), start=1):
@@ -254,7 +257,7 @@ def main(checkpoint: Path, steps: int = 128) -> None:
                   f"- **True / predicted**: {LABELS[case.y_true]} / **{LABELS[case.y_pred]}** (p = {p_x:.2f})",
                   f"- **Attribution on context**: {case.context_share:.0%}",
                   "- **Most influential words**: " + ", ".join(f"`{w}` ({'context' if s == 1 else 'client'}, {a:+.3f})" for w, a, s in top),
-                  f"- ![case {k}](figures/case_{k:02d}.png)", "", "**Reading**: _to be written by the team._", ""]
+                  f"- ![case {k}](figures/case_{k:02d}.png)", "", f"**Reading**: {readings.get(str(k), '_to be written by the team._')}", ""]
     (OUT_DIR / "cases.md").write_text("\n".join(lines))
     print(f"wrote {len(cases)} cases to {OUT_DIR / 'cases.md'}")
 
