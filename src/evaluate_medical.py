@@ -59,6 +59,7 @@ FAMILY_LABELS = {
     "w2_full_ctx1": "W2 RoBERTa, full fine-tune (reference)",
     "rbase_full_ctx1": "roberta-base, full fine-tune (no Disneyland)",
     "w2_full_ctx0": "Ablation: no dialogue context",
+    "rbase_full_ctx0": "roberta-base, full fine-tune, no dialogue context",
     "w2_full_ctx3": "Ablation: 3-turn context",
     "w2_full_ctx1_clean": "Ablation: fillers and non-verbal cues removed",
     "w2_full_ctx1_nobal": "Ablation: no class balancing",
@@ -311,7 +312,7 @@ def main() -> None:
 
     # Subgroups of the selected model, plus the W2 zero-shot and TF-IDF for contrast.
     sub_rows = []
-    for fam in [best_family, "rbase_full_ctx1", "scratch_tfidf_lr", "w2_zero_shot_ctx1"]:
+    for fam in dict.fromkeys([best_family, "w2_full_ctx1", "rbase_full_ctx1", "scratch_tfidf_lr", "w2_zero_shot_ctx1"]):
         if fam not in table.index:
             continue
         p = add_subgroups(pooled_predictions(runs, fam))

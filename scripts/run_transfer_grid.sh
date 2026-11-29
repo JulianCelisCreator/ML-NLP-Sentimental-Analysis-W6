@@ -37,6 +37,11 @@ for s in $SEEDS; do
   run w2_full_ctx1_nobal_s$s   --init w2 --strategy full --balance none --seed $s
   run w2_full_ctx1_overs_s$s   --init w2 --strategy full --balance oversample --seed $s
 done
+for s in $SEEDS; do
+  # 3b. Follow-up chosen on validation: generic pre-training without dialogue context
+  run rbase_full_ctx0_s$s      --init roberta-base --strategy full --n-context 0 --seed $s
+done
+
 # 4. From-scratch baselines (CPU) and class-balancing comparison with the W5 cWGAN-GP
 if [[ ! -f "$RUNS/scratch_tfidf_lr/metrics.json" ]]; then env -u VIRTUAL_ENV $PYTHON -m src.baselines --model tfidf; fi
 for s in $SEEDS; do
