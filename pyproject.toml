@@ -17,7 +17,6 @@ dependencies = [
     "ipykernel (>=6.29.0,<8.0.0)",
     "nbconvert (>=7.16.0,<8.0.0)",
     "transformers (>=5.24.1,<6.0.0)",
-    "torch (>=2.15.0,<3.0.0)"
 ]
 
 [build-system]
@@ -27,10 +26,10 @@ build-backend = "poetry.core.masonry.api"
 [tool.poetry]
 package-mode = false
 
-[[tool.poetry.source]]
-name = "pytorch-cpu"
-url = "https://download.pytorch.org/whl/cpu"
-priority = "explicit"
-
-[tool.poetry.dependencies]
-torch = {source = "pytorch-cpu"}
+# torch is deliberately not a dependency: the ROCm build is ~14 GB. Training scripts
+# (src/transfer.py, src/gan_balancing.py, src/baselines.py, src/interpretability.py) run with
+# the Workshop 2 environment, which has torch 2.14.1+rocm7.2 for the AMD RX 9060 XT:
+#     ../segundo_taller/.venv/bin/python -m src.transfer ...
+# On other machines install the matching build yourself, e.g.
+#     poetry run pip install torch --index-url https://download.pytorch.org/whl/cu128   (NVIDIA)
+#     poetry run pip install torch --index-url https://download.pytorch.org/whl/cpu     (CPU)

@@ -84,6 +84,8 @@ class TransferConfig:
     seed: int = 42
     limit: int = 0                  # debug: keep only N training utterances
     threads: int = 6
+    device: str = "auto"            # auto | cuda | cpu  (ROCm GPUs appear as "cuda")
+    bf16: bool = True               # bfloat16 autocast on the GPU, as in Workshop 2
     save_checkpoint: bool = False
     run_name: str = ""
 
@@ -227,29 +229,50 @@ def class_weight_tensor(y: np.ndarray) -> torch.Tensor:
     return torch.tensor(len(y) / (NUM_LABELS * freq), dtype=torch.float)
 
 
+# ------------------------------------------------------------------ device
+def resolve_device(name: str = "auto") -> torch.device:
+    if name == "auto":
+        name = "cuda" if torch.cuda.is_available() else "cpu"
+    return torch.device(name)
+
+
+def autocast(device: torch.device, bf16: bool = True):
+    """bfloat16 autocast on the GPU (no loss scaling needed); a no-op on the CPU."""
+    return torch.autocast(device_type=device.type, dtype=torch.bfloat16,
+                          enabled=bf16 and device.type == "cuda")
+
+
+def model_device(model: nn.Module) -> torch.device:
+    return next(model.parameters()).device
+
+
 # ------------------------------------------------------------------ inference
 @torch.no_grad()
-def predict_proba(model: TalkTypeClassifier, seqs, pad_id: int, batch_size: int = 64) -> np.ndarray:
+def predict_proba(model: TalkTypeClassifier, seqs, pad_id: int, batch_size: int = 64, bf16: bool = True) -> np.ndarray:
     model.eval()
+    device = model_device(model)
     order = np.argsort([len(s) for s in seqs])
     out = np.zeros((len(seqs), NUM_LABELS), dtype=np.float32)
     for i in range(0, len(order), batch_size):
         idx = order[i:i + batch_size]
         ids, mask = pad_batch([seqs[j] for j in idx], pad_id)
-        out[idx] = torch.softmax(model(ids, mask), dim=-1).numpy()
+        with autocast(device, bf16):
+            logits = model(ids.to(device), mask.to(device))
+        out[idx] = torch.softmax(logits.float(), dim=-1).cpu().numpy()
     return out
 
 
 @torch.no_grad()
 def extract_features(model: TalkTypeClassifier, seqs, pad_id: int, batch_size: int = 64) -> np.ndarray:
-    """<s> embeddings (n, 768) from the encoder, in eval mode (no dropout)."""
+    """<s> embeddings (n, 768) from the encoder, in eval mode (no dropout), in float32."""
     model.eval()
+    device = model_device(model)
     order = np.argsort([len(s) for s in seqs])
     out = np.zeros((len(seqs), model.encoder.config.hidden_size), dtype=np.float32)
     for i in range(0, len(order), batch_size):
         idx = order[i:i + batch_size]
         ids, mask = pad_batch([seqs[j] for j in idx], pad_id)
-        out[idx] = model.features(ids, mask).numpy()
+        out[idx] = model.features(ids.to(device), mask.to(device)).float().cpu().numpy()
     return out
 
 
@@ -260,7 +283,8 @@ def train_head_only(model, data, cfg, pad_id, log) -> list[dict]:
     feats = {s: torch.from_numpy(extract_features(model, data[s]["ids"], pad_id, cfg.eval_batch_size))
              for s in ("train", "validate", "test")}
     log(f"cached features in {time.time() - t0:.0f}s")
-    head = model.classifier
+    device = model_device(model)
+    head = model.classifier.cpu()
     y_tr = torch.from_numpy(data["train"]["y"])
     weight = class_weight_tensor(data["train"]["y"]) if cfg.balance == "weights" else None
     loss_fn = nn.CrossEntropyLoss(weight=weight)
@@ -282,7 +306,7 @@ def train_head_only(model, data, cfg, pad_id, log) -> list[dict]:
             head.eval()
             proba = torch.softmax(head(feats["validate"]), -1).numpy()
         m = summary_metrics(data["validate"]["y"], proba.argmax(1), proba)
-        history.append({"epoch": epoch, "val_macro_f1": m["macro_f1"], "train_loss": float(loss)})
+        history.append({"epoch": epoch, "val_macro_f1": m["macro_f1"], "train_loss": float(loss.detach())})
         if m["macro_f1"] > best:
             best, best_state, bad = m["macro_f1"], copy.deepcopy(head.state_dict()), 0
         else:
@@ -290,6 +314,7 @@ def train_head_only(model, data, cfg, pad_id, log) -> list[dict]:
             if bad >= 10:
                 break
     head.load_state_dict(best_state)
+    model.classifier.to(device)
     log(f"head-only: best val macro-F1 {best:.4f} after {len(history)} epochs")
     return history
 
@@ -298,7 +323,8 @@ def train_finetune(model, data, cfg, pad_id, log) -> list[dict]:
     """Fine-tune the trainable encoder layers and the head; keep the best validation epoch."""
     y = data["train"]["y"]
     lengths = np.array([len(s) for s in data["train"]["ids"]])
-    weight = class_weight_tensor(y) if cfg.balance == "weights" else None
+    device = model_device(model)
+    weight = class_weight_tensor(y).to(device) if cfg.balance == "weights" else None
     loss_fn = nn.CrossEntropyLoss(weight=weight)
     head_params = list(model.classifier.parameters())
     enc_params = [p for n, p in model.named_parameters() if p.requires_grad and not n.startswith("classifier")]
@@ -324,7 +350,9 @@ def train_finetune(model, data, cfg, pad_id, log) -> list[dict]:
         idx = epoch_indices(y, cfg.balance, rng)
         for step, batch in enumerate(length_grouped_batches(idx, lengths[idx] if cfg.balance != "oversample" else lengths, cfg.batch_size, rng)):
             ids, mask = pad_batch([data["train"]["ids"][j] for j in batch], pad_id)
-            loss = loss_fn(model(ids, mask), torch.from_numpy(y[batch]))
+            with autocast(device, cfg.bf16):
+                logits = model(ids.to(device), mask.to(device))
+            loss = loss_fn(logits.float(), torch.from_numpy(y[batch]).to(device))
             opt.zero_grad()
             loss.backward()
             nn.utils.clip_grad_norm_([p for p in model.parameters() if p.requires_grad], cfg.grad_clip)
@@ -333,7 +361,7 @@ def train_finetune(model, data, cfg, pad_id, log) -> list[dict]:
             losses.append(loss.item())
             if (step + 1) % 50 == 0:
                 log(f"  epoch {epoch} step {step + 1}/{steps_per_epoch} loss {np.mean(losses[-50:]):.4f} ({time.time() - t0:.0f}s)")
-        proba = predict_proba(model, data["validate"]["ids"], pad_id, cfg.eval_batch_size)
+        proba = predict_proba(model, data["validate"]["ids"], pad_id, cfg.eval_batch_size, cfg.bf16)
         m = summary_metrics(data["validate"]["y"], proba.argmax(1), proba)
         history.append({"epoch": epoch, "train_loss": float(np.mean(losses)), "val_macro_f1": m["macro_f1"],
                         "val_sustain_f1": m["sustain_f1"], "val_change_f1": m["change_f1"],
@@ -342,7 +370,7 @@ def train_finetune(model, data, cfg, pad_id, log) -> list[dict]:
             f"(sustain {m['sustain_f1']:.3f}, change {m['change_f1']:.3f})  {time.time() - t0:.0f}s")
         if m["macro_f1"] > best:
             best, bad = m["macro_f1"], 0
-            best_state = {k: v.detach().clone() for k, v in model.state_dict().items()}
+            best_state = {k: v.detach().to("cpu", copy=True) for k, v in model.state_dict().items()}
         else:
             bad += 1
             if bad > cfg.patience:
@@ -356,6 +384,7 @@ def set_seed(seed: int) -> None:
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
     os.environ["PYTHONHASHSEED"] = str(seed)
 
 
@@ -373,12 +402,13 @@ def run(cfg: TransferConfig) -> dict:
 
     torch.set_num_threads(cfg.threads)
     set_seed(cfg.seed)
+    device = resolve_device(cfg.device)
     t_start = time.time()
-    log(f"run {name}: {json.dumps(asdict(cfg))}")
+    log(f"run {name} on {device}{' (' + torch.cuda.get_device_name(0) + ')' if device.type == 'cuda' else ''}: {json.dumps(asdict(cfg))}")
     tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL)
     data = load_data(cfg, tokenizer)
     log("sizes: " + ", ".join(f"{s} {len(d['y'])}" for s, d in data.items()))
-    model = build_model(cfg.init, cfg.dropout)
+    model = build_model(cfg.init, cfg.dropout).to(device)
     pad_id = tokenizer.pad_token_id
 
     if cfg.strategy == "zero_shot":
@@ -394,7 +424,7 @@ def run(cfg: TransferConfig) -> dict:
 
     results, pred_frames = {}, []
     for split in ("validate", "test"):
-        proba = predict_proba(model, data[split]["ids"], pad_id, cfg.eval_batch_size)
+        proba = predict_proba(model, data[split]["ids"], pad_id, cfg.eval_batch_size, cfg.bf16)
         y = data[split]["y"]
         results[split] = summary_metrics(y, proba.argmax(1), proba)
         frame = data[split]["frame"][["transcript_id", "utterance_id", "topic", "mi_quality", "n_words"]].copy()
@@ -412,11 +442,12 @@ def run(cfg: TransferConfig) -> dict:
 
     record = {"run": name, "config": asdict(cfg), "trainable_params": count_trainable(model) if cfg.strategy != "zero_shot" else 0,
               "history": history, "validate": results["validate"], "test": results["test"],
-              "minutes": (time.time() - t_start) / 60}
+              "minutes": (time.time() - t_start) / 60, "device": str(device),
+              "torch": torch.__version__}
     (out_dir / "metrics.json").write_text(json.dumps(record, indent=1))
     if cfg.save_checkpoint:
         CHECKPOINT_DIR.mkdir(exist_ok=True)
-        torch.save({"state_dict": model.state_dict(), "config": asdict(cfg),
+        torch.save({"state_dict": {k: v.cpu() for k, v in model.state_dict().items()}, "config": asdict(cfg),
                     "labels": ["sustain", "neutral", "change"], "base_model": BASE_MODEL},
                    CHECKPOINT_DIR / f"{name}.pt")
         log(f"checkpoint saved to checkpoints/{name}.pt")
