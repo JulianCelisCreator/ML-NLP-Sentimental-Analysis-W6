@@ -37,4 +37,10 @@ for s in $SEEDS; do
   run w2_full_ctx1_nobal_s$s   --init w2 --strategy full --balance none --seed $s
   run w2_full_ctx1_overs_s$s   --init w2 --strategy full --balance oversample --seed $s
 done
+# 4. From-scratch baselines (CPU) and class-balancing comparison with the W5 cWGAN-GP
+if [[ ! -f "$RUNS/scratch_tfidf_lr/metrics.json" ]]; then env -u VIRTUAL_ENV $PYTHON -m src.baselines --model tfidf; fi
+for s in $SEEDS; do
+  [[ -f "$RUNS/scratch_bigru_s$s/metrics.json" ]] || env -u VIRTUAL_ENV $PYTHON -m src.baselines --model bigru --seed $s --threads 4
+done
+[[ -f runs/workshop6/balancing/results.json ]] || env -u VIRTUAL_ENV $PYTHON -u -m src.gan_balancing
 echo "=== $(date +%H:%M) grid finished"

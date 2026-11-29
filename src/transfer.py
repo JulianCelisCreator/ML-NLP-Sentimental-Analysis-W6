@@ -246,6 +246,38 @@ def model_device(model: nn.Module) -> torch.device:
     return next(model.parameters()).device
 
 
+def sync(device: torch.device) -> None:
+    """Wait for queued GPU work, so wall-clock timings measure the computation itself."""
+    if device.type == "cuda":
+        torch.cuda.synchronize()
+
+
+@torch.no_grad()
+def inference_latency(model: TalkTypeClassifier, seqs, pad_id: int, bf16: bool, n: int = 100,
+                      batch_size: int = 64) -> dict[str, float]:
+    """Deployment-oriented timings: batched throughput and single-utterance latency."""
+    device = model_device(model)
+    model.eval()
+    predict_proba(model, seqs[:batch_size], pad_id, batch_size, bf16)  # warm-up
+    sync(device)
+    t0 = time.perf_counter()
+    predict_proba(model, seqs, pad_id, batch_size, bf16)
+    sync(device)
+    batched = time.perf_counter() - t0
+    single = []
+    for s in seqs[:n]:
+        ids, mask = pad_batch([s], pad_id)
+        sync(device)
+        t0 = time.perf_counter()
+        with autocast(device, bf16):
+            model(ids.to(device), mask.to(device))
+        sync(device)
+        single.append(time.perf_counter() - t0)
+    return {"batched_ms_per_utterance": 1000 * batched / len(seqs), "batched_utterances_per_s": len(seqs) / batched,
+            "single_latency_ms_median": 1000 * float(np.median(single)),
+            "single_latency_ms_p95": 1000 * float(np.percentile(single, 95))}
+
+
 # ------------------------------------------------------------------ inference
 @torch.no_grad()
 def predict_proba(model: TalkTypeClassifier, seqs, pad_id: int, batch_size: int = 64, bf16: bool = True) -> np.ndarray:
@@ -277,13 +309,17 @@ def extract_features(model: TalkTypeClassifier, seqs, pad_id: int, batch_size: i
 
 
 # ------------------------------------------------------------------ training
-def train_head_only(model, data, cfg, pad_id, log) -> list[dict]:
+def train_head_only(model, data, cfg, pad_id, log, timing: dict) -> list[dict]:
     """Frozen encoder: cache <s> features once, then train the linear head on them."""
-    t0 = time.time()
     device = model_device(model)
+    sync(device)
+    t0 = time.perf_counter()
     feats = {s: torch.from_numpy(extract_features(model, data[s]["ids"], pad_id, cfg.eval_batch_size)).to(device)
              for s in ("train", "validate", "test")}
-    log(f"cached features in {time.time() - t0:.0f}s")
+    sync(device)
+    timing["feature_extraction_s"] = time.perf_counter() - t0
+    log(f"cached features in {timing['feature_extraction_s']:.1f}s")
+    t_head = time.perf_counter()
     head = model.classifier
     y_tr = torch.from_numpy(data["train"]["y"]).to(device)
     weight = class_weight_tensor(data["train"]["y"]).to(device) if cfg.balance == "weights" else None
@@ -314,11 +350,16 @@ def train_head_only(model, data, cfg, pad_id, log) -> list[dict]:
             if bad >= 10:
                 break
     head.load_state_dict(best_state)
-    log(f"head-only: best val macro-F1 {best:.4f} after {len(history)} epochs")
+    sync(device)
+    timing["train_s"] = time.perf_counter() - t_head
+    timing["epochs_run"] = len(history)
+    timing["best_epoch"] = int(np.argmax([h["val_macro_f1"] for h in history]) + 1)
+    timing["s_per_epoch_mean"] = timing["train_s"] / len(history)
+    log(f"head-only: best val macro-F1 {best:.4f} after {len(history)} epochs ({timing['train_s']:.1f}s)")
     return history
 
 
-def train_finetune(model, data, cfg, pad_id, log) -> list[dict]:
+def train_finetune(model, data, cfg, pad_id, log, timing: dict) -> list[dict]:
     """Fine-tune the trainable encoder layers and the head; keep the best validation epoch."""
     y = data["train"]["y"]
     lengths = np.array([len(s) for s in data["train"]["ids"]])
@@ -345,7 +386,8 @@ def train_finetune(model, data, cfg, pad_id, log) -> list[dict]:
     history, best, best_state, bad = [], -1.0, None, 0
     for epoch in range(1, cfg.epochs + 1):
         model.train()
-        t0, losses = time.time(), []
+        sync(device)
+        t0, losses = time.perf_counter(), []
         idx = epoch_indices(y, cfg.balance, rng)
         for step, batch in enumerate(length_grouped_batches(idx, lengths[idx] if cfg.balance != "oversample" else lengths, cfg.batch_size, rng)):
             ids, mask = pad_batch([data["train"]["ids"][j] for j in batch], pad_id)
@@ -359,14 +401,18 @@ def train_finetune(model, data, cfg, pad_id, log) -> list[dict]:
             sched.step()
             losses.append(loss.item())
             if (step + 1) % 50 == 0:
-                log(f"  epoch {epoch} step {step + 1}/{steps_per_epoch} loss {np.mean(losses[-50:]):.4f} ({time.time() - t0:.0f}s)")
+                log(f"  epoch {epoch} step {step + 1}/{steps_per_epoch} loss {np.mean(losses[-50:]):.4f} ({time.perf_counter() - t0:.0f}s)")
+        sync(device)
+        train_s = time.perf_counter() - t0
+        t1 = time.perf_counter()
         proba = predict_proba(model, data["validate"]["ids"], pad_id, cfg.eval_batch_size, cfg.bf16)
+        val_s = time.perf_counter() - t1
         m = summary_metrics(data["validate"]["y"], proba.argmax(1), proba)
         history.append({"epoch": epoch, "train_loss": float(np.mean(losses)), "val_macro_f1": m["macro_f1"],
                         "val_sustain_f1": m["sustain_f1"], "val_change_f1": m["change_f1"],
-                        "seconds": time.time() - t0})
+                        "train_seconds": train_s, "val_seconds": val_s})
         log(f"epoch {epoch}: train loss {np.mean(losses):.4f}  val macro-F1 {m['macro_f1']:.4f} "
-            f"(sustain {m['sustain_f1']:.3f}, change {m['change_f1']:.3f})  {time.time() - t0:.0f}s")
+            f"(sustain {m['sustain_f1']:.3f}, change {m['change_f1']:.3f})  train {train_s:.1f}s + val {val_s:.1f}s")
         if m["macro_f1"] > best:
             best, bad = m["macro_f1"], 0
             best_state = {k: v.detach().to("cpu", copy=True) for k, v in model.state_dict().items()}
@@ -376,6 +422,13 @@ def train_finetune(model, data, cfg, pad_id, log) -> list[dict]:
                 log("early stopping")
                 break
     model.load_state_dict(best_state)
+    timing["train_s"] = float(sum(h["train_seconds"] for h in history))
+    timing["validation_s"] = float(sum(h["val_seconds"] for h in history))
+    timing["epochs_run"] = len(history)
+    timing["best_epoch"] = int(np.argmax([h["val_macro_f1"] for h in history]) + 1)
+    timing["s_per_epoch_mean"] = timing["train_s"] / len(history)
+    timing["steps_per_epoch"] = steps_per_epoch
+    timing["train_samples_per_s"] = len(y) * len(history) / timing["train_s"]
     return history
 
 
@@ -403,21 +456,29 @@ def run(cfg: TransferConfig) -> dict:
     set_seed(cfg.seed)
     device = resolve_device(cfg.device)
     t_start = time.time()
+    timing: dict[str, float] = {}
+    if device.type == "cuda":
+        torch.cuda.reset_peak_memory_stats()
     log(f"run {name} on {device}{' (' + torch.cuda.get_device_name(0) + ')' if device.type == 'cuda' else ''}: {json.dumps(asdict(cfg))}")
+    t0 = time.perf_counter()
     tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL)
     data = load_data(cfg, tokenizer)
+    timing["data_prep_s"] = time.perf_counter() - t0
     log("sizes: " + ", ".join(f"{s} {len(d['y'])}" for s, d in data.items()))
+    t0 = time.perf_counter()
     model = build_model(cfg.init, cfg.dropout).to(device)
+    sync(device)
+    timing["model_load_s"] = time.perf_counter() - t0
     pad_id = tokenizer.pad_token_id
 
     if cfg.strategy == "zero_shot":
         history = []
     elif cfg.strategy == "head":
         set_trainable(model, "head", 0)
-        history = train_head_only(model, data, cfg, pad_id, log)
+        history = train_head_only(model, data, cfg, pad_id, log, timing)
     elif cfg.strategy in ("partial", "full"):
         set_trainable(model, cfg.strategy, cfg.unfreeze_layers)
-        history = train_finetune(model, data, cfg, pad_id, log)
+        history = train_finetune(model, data, cfg, pad_id, log, timing)
     else:
         raise ValueError(f"unknown strategy {cfg.strategy!r}")
 
@@ -434,6 +495,9 @@ def run(cfg: TransferConfig) -> dict:
         pred_frames.append(frame)
         log(f"{split}: macro-F1 {results[split]['macro_f1']:.4f}  acc {results[split]['accuracy']:.4f}  "
             f"sustain sens {results[split]['sustain_sensitivity']:.3f}  change sens {results[split]['change_sensitivity']:.3f}")
+    timing.update(inference_latency(model, data["test"]["ids"], pad_id, cfg.bf16))
+    if device.type == "cuda":
+        timing["peak_gpu_memory_mb"] = torch.cuda.max_memory_allocated() / 2**20
     preds = pd.concat(pred_frames, ignore_index=True)
     preds["topic"] = preds["topic"].astype(str)
     preds["mi_quality"] = preds["mi_quality"].astype(str)
@@ -441,8 +505,11 @@ def run(cfg: TransferConfig) -> dict:
 
     record = {"run": name, "config": asdict(cfg), "trainable_params": count_trainable(model) if cfg.strategy != "zero_shot" else 0,
               "history": history, "validate": results["validate"], "test": results["test"],
-              "minutes": (time.time() - t_start) / 60, "device": str(device),
-              "torch": torch.__version__}
+              "minutes": (time.time() - t_start) / 60, "timing": timing,
+              "hardware": {"device": str(device),
+                           "device_name": torch.cuda.get_device_name(0) if device.type == "cuda" else "cpu",
+                           "torch": torch.__version__, "cpu_threads": torch.get_num_threads(),
+                           "bf16_autocast": bool(cfg.bf16 and device.type == "cuda")}}
     (out_dir / "metrics.json").write_text(json.dumps(record, indent=1))
     if cfg.save_checkpoint:
         CHECKPOINT_DIR.mkdir(exist_ok=True)
@@ -450,6 +517,7 @@ def run(cfg: TransferConfig) -> dict:
                     "labels": ["sustain", "neutral", "change"], "base_model": BASE_MODEL},
                    CHECKPOINT_DIR / f"{name}.pt")
         log(f"checkpoint saved to checkpoints/{name}.pt")
+    log("timing: " + ", ".join(f"{k} {v:.2f}" for k, v in timing.items()))
     log(f"done in {record['minutes']:.1f} min")
     log_file.close()
     return record

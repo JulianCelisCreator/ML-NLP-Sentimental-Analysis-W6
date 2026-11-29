@@ -40,7 +40,8 @@ def load(n_context: int = 1) -> dict[str, pd.DataFrame]:
     return {s: df[df["split"] == s].reset_index(drop=True) for s in ("train", "validate", "test")}
 
 
-def write_run(name: str, config: dict, history: list, data: dict, probas: dict, t0: float) -> dict:
+def write_run(name: str, config: dict, history: list, data: dict, probas: dict, t0: float,
+              timing: dict | None = None) -> dict:
     out_dir = RUNS_DIR / name
     out_dir.mkdir(parents=True, exist_ok=True)
     results, frames = {}, []
@@ -57,7 +58,9 @@ def write_run(name: str, config: dict, history: list, data: dict, probas: dict, 
         print(f"{name} {split}: macro-F1 {results[split]['macro_f1']:.4f}")
     pd.concat(frames, ignore_index=True).to_parquet(out_dir / "predictions.parquet", index=False)
     record = {"run": name, "config": config, "history": history, "validate": results["validate"],
-              "test": results["test"], "minutes": (time.time() - t0) / 60}
+              "test": results["test"], "minutes": (time.time() - t0) / 60, "timing": timing or {},
+              "hardware": {"device": "cpu", "device_name": "cpu", "torch": torch.__version__,
+                           "cpu_threads": torch.get_num_threads()}}
     (out_dir / "metrics.json").write_text(json.dumps(record, indent=1))
     return record
 
@@ -70,6 +73,7 @@ def run_tfidf(seed: int = 42) -> dict:
     X = {s: sparse.hstack([vec_t.transform(d["text"]), vec_c.transform(d["context"])]).tocsr() for s, d in data.items()}
     y = {s: d["label_id"].astype(int).to_numpy() for s, d in data.items()}
     history, best = [], None
+    t_train = time.perf_counter()
     for C in (0.25, 0.5, 1, 2, 4, 8):
         clf = LogisticRegression(C=C, class_weight="balanced", max_iter=5000, random_state=seed).fit(X["train"], y["train"])
         proba = clf.predict_proba(X["validate"])
@@ -78,9 +82,16 @@ def run_tfidf(seed: int = 42) -> dict:
         if best is None or f1 > best[0]:
             best = (f1, clf)
     clf = best[1]
+    timing = {"train_s": time.perf_counter() - t_train, "epochs_run": len(history)}
     probas = {s: clf.predict_proba(X[s]) for s in ("validate", "test")}
+    t_inf = time.perf_counter()
+    Xt = sparse.hstack([vec_t.transform(data["test"]["text"]), vec_c.transform(data["test"]["context"])]).tocsr()
+    clf.predict_proba(Xt)
+    infer = time.perf_counter() - t_inf
+    timing.update({"batched_ms_per_utterance": 1000 * infer / len(data["test"]),
+                   "batched_utterances_per_s": len(data["test"]) / infer})
     return write_run("scratch_tfidf_lr", {"model": "tfidf_lr", "C": clf.C, "n_context": 1, "seed": seed},
-                     history, data, probas, t0)
+                     history, data, probas, t0, timing)
 
 
 class BiGRU(nn.Module):
@@ -137,7 +148,9 @@ def run_bigru(seed: int = 42, epochs: int = 15, max_ctx: int = 60, max_text: int
     loss_fn = nn.CrossEntropyLoss(weight=class_weight_tensor(y["train"]))
     rng = np.random.default_rng(seed)
     history, best = [], (-1.0, None)
+    t_train = time.perf_counter()
     for epoch in range(1, epochs + 1):
+        t_ep = time.perf_counter()
         model.train()
         order = rng.permutation(len(seqs["train"]))
         losses = []
@@ -151,14 +164,23 @@ def run_bigru(seed: int = 42, epochs: int = 15, max_ctx: int = 60, max_text: int
             losses.append(loss.item())
         p = proba_of(model, "validate")
         f1 = summary_metrics(y["validate"], p.argmax(1), p)["macro_f1"]
-        history.append({"epoch": epoch, "train_loss": float(np.mean(losses)), "val_macro_f1": f1})
+        history.append({"epoch": epoch, "train_loss": float(np.mean(losses)), "val_macro_f1": f1,
+                        "seconds": time.perf_counter() - t_ep})
         if f1 > best[0]:
             best = (f1, {k: v.clone() for k, v in model.state_dict().items()})
     model.load_state_dict(best[1])
+    train_s = time.perf_counter() - t_train
     probas = {s: proba_of(model, s) for s in ("validate", "test")}
+    t_inf = time.perf_counter()
+    proba_of(model, "test")
+    infer = time.perf_counter() - t_inf
+    timing = {"train_s": train_s, "epochs_run": len(history), "s_per_epoch_mean": train_s / len(history),
+              "best_epoch": int(np.argmax([h["val_macro_f1"] for h in history]) + 1),
+              "batched_ms_per_utterance": 1000 * infer / len(seqs["test"]),
+              "batched_utterances_per_s": len(seqs["test"]) / infer}
     cfg = {"model": "bigru", "emb": 128, "hidden": 128, "vocab": len(vocab) + 3, "epochs": epochs, "seed": seed,
            "n_context": 1, "trainable_params": sum(p.numel() for p in model.parameters())}
-    return write_run(f"scratch_bigru_s{seed}", cfg, history, data, probas, t0)
+    return write_run(f"scratch_bigru_s{seed}", cfg, history, data, probas, t0, timing)
 
 
 if __name__ == "__main__":

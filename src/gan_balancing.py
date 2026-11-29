@@ -215,7 +215,12 @@ def main() -> None:
     quality, records = [], []
     for seed in SEEDS:
         rng = np.random.default_rng(seed)
+        t_gan = time.perf_counter()
         G = train_cwgan(Xs["train"], y["train"], seed)
+        if torch.cuda.is_available():
+            torch.cuda.synchronize()
+        gan_train_s = time.perf_counter() - t_gan
+        print(f"seed {seed}: cWGAN-GP trained in {gan_train_s:.1f}s", flush=True)
         augmented = {}
         for strategy in STRATEGIES:
             Xa, ya = Xs["train"], y["train"]
@@ -239,7 +244,9 @@ def main() -> None:
                 Xa = np.concatenate([Xa, *extra_X])
                 ya = np.concatenate([ya, *extra_y])
             weight = class_weight_tensor(y["train"]) if strategy == "weights" else None
+            t_head = time.perf_counter()
             head = train_head(Xa, ya, Xs["validate"], y["validate"], seed, weight)
+            head_train_s = time.perf_counter() - t_head
             name = f"w2_head_ctx1_bal-{strategy}_s{seed}"
             res, frames = {}, []
             for split in ("validate", "test"):
@@ -257,9 +264,16 @@ def main() -> None:
             pd.concat(frames, ignore_index=True).to_parquet(run_dir / "predictions.parquet", index=False)
             record = {"run": name, "config": {"init": "w2", "strategy": "head", "n_context": 1, "balance": strategy,
                                               "seed": seed, "train_size": int(len(ya))},
+                      "timing": {"train_s": head_train_s,
+                                 **({"gan_train_s": gan_train_s} if strategy == "gan" else {})},
+                      "hardware": {"device": str(resolve_device()),
+                                   "device_name": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu",
+                                   "torch": torch.__version__},
                       "validate": res["validate"], "test": res["test"]}
             (run_dir / "metrics.json").write_text(json.dumps(record, indent=1))
-            records.append({"strategy": strategy, "seed": seed, "val_macro_f1": res["validate"]["macro_f1"],
+            records.append({"strategy": strategy, "seed": seed, "head_train_s": head_train_s,
+                            "gan_train_s": gan_train_s if strategy == "gan" else 0.0,
+                            "val_macro_f1": res["validate"]["macro_f1"],
                             "test_macro_f1": res["test"]["macro_f1"], "test_sustain_f1": res["test"]["sustain_f1"],
                             "test_sustain_sens": res["test"]["sustain_sensitivity"],
                             "test_change_f1": res["test"]["change_f1"]})
