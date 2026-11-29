@@ -13,3 +13,6 @@ __pycache__/
 ## Claude Code config — local only
 .claude/
 CLAUDE.md
+
+## Model weights (~500 MB each); the final one is published separately
+checkpoints/
