@@ -13,6 +13,8 @@ Completeness holds: sum_i IG_i = p_c(x) - p_c(x'), which the code checks as a sa
 The script runs on a saved checkpoint (``python -m src.transfer ... --save-checkpoint true``) and
 produces, in ``runs/workshop6/interpretability/``:
 
+Outputs go to ``runs/workshop6/interpretability/<checkpoint name>/``:
+
 * ``test_attributions.parquet``: per test utterance, the share of attribution mass on the context
   vs the client utterance, the IG completeness gap, and the top tokens.
 * ``cases.md`` and ``figures/case_XX.png``: the qualitative review (input, output, explanation)
@@ -55,7 +57,7 @@ def load_checkpoint(path: Path, device: torch.device) -> tuple[TalkTypeClassifie
 
 
 def integrated_gradients(model: TalkTypeClassifier, ids: list[int], target: int, tokenizer,
-                         steps: int = 48, batch: int = 16) -> tuple[np.ndarray, float, float]:
+                         steps: int = 128, batch: int = 16) -> tuple[np.ndarray, float, float]:
     """Return (per-token attributions, p_target(x), completeness gap)."""
     device = next(model.parameters()).device
     ids_t = torch.tensor([ids], device=device)
@@ -168,7 +170,9 @@ def select_cases(frame: pd.DataFrame, rng: np.random.Generator, k_total: int = 1
     return pd.DataFrame(rows).head(k_total)
 
 
-def main(checkpoint: Path, steps: int = 48) -> None:
+def main(checkpoint: Path, steps: int = 128) -> None:
+    global OUT_DIR
+    OUT_DIR = OUT_DIR / checkpoint.stem
     device = resolve_device()
     model, cfg = load_checkpoint(checkpoint, device)
     for p in model.parameters():
@@ -258,6 +262,6 @@ def main(checkpoint: Path, steps: int = 48) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--checkpoint", type=Path, required=True)
-    parser.add_argument("--steps", type=int, default=48)
+    parser.add_argument("--steps", type=int, default=128)
     args = parser.parse_args()
     main(args.checkpoint, args.steps)

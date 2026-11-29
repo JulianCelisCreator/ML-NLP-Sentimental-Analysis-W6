@@ -1,0 +1,272 @@
+{
+ "checkpoint": "final_rbase_full_ctx0_s43.pt",
+ "ig_steps": 128,
+ "ig_gap_abs_mean": 0.015038953377893018,
+ "ig_gap_abs_p95": 0.055123649165034254,
+ "context_share_mean": 0.0,
+ "context_reliance": {
+  "change|wrong": {
+   "mean": 0.0,
+   "median": 0.0,
+   "size": 73.0
+  },
+  "change|correct": {
+   "mean": 0.0,
+   "median": 0.0,
+   "size": 91.0
+  },
+  "neutral|wrong": {
+   "mean": 0.0,
+   "median": 0.0,
+   "size": 116.0
+  },
+  "neutral|correct": {
+   "mean": 0.0,
+   "median": 0.0,
+   "size": 384.0
+  },
+  "sustain|wrong": {
+   "mean": 0.0,
+   "median": 0.0,
+   "size": 37.0
+  },
+  "sustain|correct": {
+   "mean": 0.0,
+   "median": 0.0,
+   "size": 37.0
+  }
+ },
+ "top_words_per_predicted_class": {
+  "sustain": [
+   {
+    "word": "cigarette",
+    "mean_attr": 0.1282,
+    "n": 8
+   },
+   {
+    "word": "yeah",
+    "mean_attr": 0.0879,
+    "n": 12
+   },
+   {
+    "word": "now",
+    "mean_attr": 0.0725,
+    "n": 8
+   },
+   {
+    "word": "me",
+    "mean_attr": 0.065,
+    "n": 19
+   },
+   {
+    "word": "uh",
+    "mean_attr": 0.0604,
+    "n": 6
+   },
+   {
+    "word": "well",
+    "mean_attr": 0.0602,
+    "n": 13
+   },
+   {
+    "word": "is",
+    "mean_attr": 0.0596,
+    "n": 11
+   },
+   {
+    "word": "them",
+    "mean_attr": 0.0595,
+    "n": 8
+   },
+   {
+    "word": "can't",
+    "mean_attr": 0.0588,
+    "n": 6
+   },
+   {
+    "word": "right",
+    "mean_attr": 0.0552,
+    "n": 7
+   },
+   {
+    "word": "not",
+    "mean_attr": 0.051,
+    "n": 32
+   },
+   {
+    "word": "do",
+    "mean_attr": 0.0505,
+    "n": 19
+   },
+   {
+    "word": "really",
+    "mean_attr": 0.05,
+    "n": 20
+   },
+   {
+    "word": "know",
+    "mean_attr": 0.05,
+    "n": 48
+   },
+   {
+    "word": "about",
+    "mean_attr": 0.0459,
+    "n": 8
+   }
+  ],
+  "neutral": [
+   {
+    "word": "didn't",
+    "mean_attr": 0.0621,
+    "n": 10
+   },
+   {
+    "word": "smoking",
+    "mean_attr": 0.0615,
+    "n": 5
+   },
+   {
+    "word": "right",
+    "mean_attr": 0.0578,
+    "n": 25
+   },
+   {
+    "word": "had",
+    "mean_attr": 0.0533,
+    "n": 10
+   },
+   {
+    "word": "thanks",
+    "mean_attr": 0.052,
+    "n": 6
+   },
+   {
+    "word": "since",
+    "mean_attr": 0.0508,
+    "n": 6
+   },
+   {
+    "word": "got",
+    "mean_attr": 0.0503,
+    "n": 9
+   },
+   {
+    "word": "family",
+    "mean_attr": 0.0474,
+    "n": 5
+   },
+   {
+    "word": "from",
+    "mean_attr": 0.0473,
+    "n": 9
+   },
+   {
+    "word": "much",
+    "mean_attr": 0.0457,
+    "n": 10
+   },
+   {
+    "word": "-",
+    "mean_attr": 0.0444,
+    "n": 5
+   },
+   {
+    "word": "an",
+    "mean_attr": 0.0444,
+    "n": 8
+   },
+   {
+    "word": "just-",
+    "mean_attr": 0.0442,
+    "n": 5
+   },
+   {
+    "word": "we",
+    "mean_attr": 0.0436,
+    "n": 9
+   },
+   {
+    "word": "focus",
+    "mean_attr": 0.0412,
+    "n": 5
+   }
+  ],
+  "change": [
+   {
+    "word": "will",
+    "mean_attr": 0.1651,
+    "n": 6
+   },
+   {
+    "word": "hope",
+    "mean_attr": 0.1518,
+    "n": 5
+   },
+   {
+    "word": "definitely",
+    "mean_attr": 0.1479,
+    "n": 15
+   },
+   {
+    "word": "i'll",
+    "mean_attr": 0.1469,
+    "n": 12
+   },
+   {
+    "word": "good",
+    "mean_attr": 0.1401,
+    "n": 16
+   },
+   {
+    "word": "try",
+    "mean_attr": 0.1394,
+    "n": 13
+   },
+   {
+    "word": "help",
+    "mean_attr": 0.1332,
+    "n": 7
+   },
+   {
+    "word": "make",
+    "mean_attr": 0.093,
+    "n": 6
+   },
+   {
+    "word": "start",
+    "mean_attr": 0.0837,
+    "n": 5
+   },
+   {
+    "word": "thing",
+    "mean_attr": 0.0794,
+    "n": 5
+   },
+   {
+    "word": "wanna",
+    "mean_attr": 0.0784,
+    "n": 9
+   },
+   {
+    "word": "want",
+    "mean_attr": 0.0775,
+    "n": 32
+   },
+   {
+    "word": "health",
+    "mean_attr": 0.077,
+    "n": 5
+   },
+   {
+    "word": "yeah",
+    "mean_attr": 0.0762,
+    "n": 52
+   },
+   {
+    "word": "college",
+    "mean_attr": 0.0754,
+    "n": 5
+   }
+  ]
+ }
+}

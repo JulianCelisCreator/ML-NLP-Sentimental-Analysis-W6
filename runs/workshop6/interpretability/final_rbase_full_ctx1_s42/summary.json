@@ -1,0 +1,272 @@
+{
+ "checkpoint": "final_rbase_full_ctx1_s42.pt",
+ "ig_steps": 128,
+ "ig_gap_abs_mean": 0.045369784884043744,
+ "ig_gap_abs_p95": 0.1375763677060604,
+ "context_share_mean": 0.5191012166925077,
+ "context_reliance": {
+  "change|wrong": {
+   "mean": 0.4677,
+   "median": 0.4335,
+   "size": 65.0
+  },
+  "change|correct": {
+   "mean": 0.4067,
+   "median": 0.3705,
+   "size": 86.0
+  },
+  "neutral|wrong": {
+   "mean": 0.4311,
+   "median": 0.3468,
+   "size": 117.0
+  },
+  "neutral|correct": {
+   "mean": 0.6397,
+   "median": 0.711,
+   "size": 376.0
+  },
+  "sustain|wrong": {
+   "mean": 0.3189,
+   "median": 0.266,
+   "size": 53.0
+  },
+  "sustain|correct": {
+   "mean": 0.2409,
+   "median": 0.1797,
+   "size": 41.0
+  }
+ },
+ "top_words_per_predicted_class": {
+  "sustain": [
+   {
+    "word": "now",
+    "mean_attr": 0.1787,
+    "n": 6
+   },
+   {
+    "word": "difficult",
+    "mean_attr": 0.1582,
+    "n": 5
+   },
+   {
+    "word": "there",
+    "mean_attr": 0.1472,
+    "n": 5
+   },
+   {
+    "word": "smoke",
+    "mean_attr": 0.1226,
+    "n": 8
+   },
+   {
+    "word": "cigarette",
+    "mean_attr": 0.1141,
+    "n": 11
+   },
+   {
+    "word": "hard",
+    "mean_attr": 0.0806,
+    "n": 7
+   },
+   {
+    "word": "much",
+    "mean_attr": 0.0806,
+    "n": 7
+   },
+   {
+    "word": "want",
+    "mean_attr": 0.0733,
+    "n": 7
+   },
+   {
+    "word": "no",
+    "mean_attr": 0.0722,
+    "n": 6
+   },
+   {
+    "word": "well",
+    "mean_attr": 0.0631,
+    "n": 13
+   },
+   {
+    "word": "i-i",
+    "mean_attr": 0.0584,
+    "n": 5
+   },
+   {
+    "word": "mean",
+    "mean_attr": 0.0567,
+    "n": 24
+   },
+   {
+    "word": "me",
+    "mean_attr": 0.0511,
+    "n": 17
+   },
+   {
+    "word": "it's",
+    "mean_attr": 0.0444,
+    "n": 53
+   },
+   {
+    "word": "it",
+    "mean_attr": 0.043,
+    "n": 41
+   }
+  ],
+  "neutral": [
+   {
+    "word": "interview",
+    "mean_attr": 0.1035,
+    "n": 6
+   },
+   {
+    "word": "never",
+    "mean_attr": 0.0855,
+    "n": 8
+   },
+   {
+    "word": "don't",
+    "mean_attr": 0.0757,
+    "n": 50
+   },
+   {
+    "word": "didn't",
+    "mean_attr": 0.0748,
+    "n": 10
+   },
+   {
+    "word": "drink",
+    "mean_attr": 0.0649,
+    "n": 5
+   },
+   {
+    "word": "had",
+    "mean_attr": 0.0585,
+    "n": 8
+   },
+   {
+    "word": "not",
+    "mean_attr": 0.0518,
+    "n": 43
+   },
+   {
+    "word": "--",
+    "mean_attr": 0.0503,
+    "n": 15
+   },
+   {
+    "word": "i'm",
+    "mean_attr": 0.0468,
+    "n": 43
+   },
+   {
+    "word": "an",
+    "mean_attr": 0.0456,
+    "n": 5
+   },
+   {
+    "word": "come",
+    "mean_attr": 0.0398,
+    "n": 5
+   },
+   {
+    "word": "since",
+    "mean_attr": 0.0385,
+    "n": 6
+   },
+   {
+    "word": "what",
+    "mean_attr": 0.0375,
+    "n": 12
+   },
+   {
+    "word": "mm-hmm",
+    "mean_attr": 0.0356,
+    "n": 37
+   },
+   {
+    "word": "so-",
+    "mean_attr": 0.0345,
+    "n": 5
+   }
+  ],
+  "change": [
+   {
+    "word": "start",
+    "mean_attr": 0.1971,
+    "n": 5
+   },
+   {
+    "word": "i'll",
+    "mean_attr": 0.1295,
+    "n": 9
+   },
+   {
+    "word": "want",
+    "mean_attr": 0.1172,
+    "n": 10
+   },
+   {
+    "word": "i'd",
+    "mean_attr": 0.0985,
+    "n": 7
+   },
+   {
+    "word": "can",
+    "mean_attr": 0.0907,
+    "n": 14
+   },
+   {
+    "word": "will",
+    "mean_attr": 0.0907,
+    "n": 5
+   },
+   {
+    "word": "do",
+    "mean_attr": 0.0849,
+    "n": 17
+   },
+   {
+    "word": "could",
+    "mean_attr": 0.078,
+    "n": 8
+   },
+   {
+    "word": "see",
+    "mean_attr": 0.0729,
+    "n": 6
+   },
+   {
+    "word": "yeah",
+    "mean_attr": 0.0678,
+    "n": 50
+   },
+   {
+    "word": "with",
+    "mean_attr": 0.0661,
+    "n": 6
+   },
+   {
+    "word": "going",
+    "mean_attr": 0.064,
+    "n": 7
+   },
+   {
+    "word": "go",
+    "mean_attr": 0.0568,
+    "n": 13
+   },
+   {
+    "word": "would",
+    "mean_attr": 0.056,
+    "n": 23
+   },
+   {
+    "word": "kind",
+    "mean_attr": 0.0543,
+    "n": 6
+   }
+  ]
+ }
+}
